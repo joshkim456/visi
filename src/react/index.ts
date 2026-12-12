@@ -1,0 +1,12 @@
+// Everything an installing app can import.
+export { Visi, useVisi } from "./visi.tsx";
+export { createVisi, type AccentSettings, type Form, type Preset, type VisiOptions, type VisiState, type VisiStore } from "../core/state.ts";
+export { expressTool, type ExpressTool } from "../core/express.ts";
+export { ACCENT_NAMES, type AccentName } from "../core/accents.ts";
+export { ACTIVITY_NAMES, type Activity } from "../core/activities.ts";
+export { FEELING_NAMES, type FeelingName } from "../core/feelings.ts";
+export { FIGURE_NAMES, type FigureName } from "../core/parts/figure.ts";
+export { HEAD_NAMES, type HeadName } from "../core/parts/heads.ts";
+export { BODY_NAMES, type BodyName } from "../core/parts/bodies.ts";
+export type { Colours } from "../core/colours.ts";
+export type { Pad, Vec } from "../core/types.ts";

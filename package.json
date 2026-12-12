@@ -1,0 +1,56 @@
+{
+  "name": "visi-react",
+  "version": "0.2.0",
+  "description": "A face for your agent. A React avatar with live expressions, gestures and gaze.",
+  "keywords": [
+    "react",
+    "avatar",
+    "ai",
+    "agent",
+    "character",
+    "face",
+    "emotion",
+    "animation",
+    "webgl",
+    "canvas"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/joshkim456/visi.git"
+  },
+  "homepage": "https://github.com/joshkim456/visi#readme",
+  "bugs": {
+    "url": "https://github.com/joshkim456/visi/issues"
+  },
+  "type": "module",
+  "main": "./dist/react/index.js",
+  "types": "./dist/react/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/react/index.d.ts",
+      "default": "./dist/react/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
+    "prepack": "npm run build",
+    "typecheck": "tsc --noEmit",
+    "test": "node scripts/accents-test.mjs && node scripts/feel-test.mjs && node scripts/calls-test.mjs",
+    "test:package": "npm run build && node scripts/package-test.mjs"
+  },
+  "peerDependencies": {
+    "react": "^18.0.0 || ^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "typescript": "^5"
+  },
+  "author": "joshkim456"
+}
