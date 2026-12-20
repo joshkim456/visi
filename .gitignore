@@ -6,3 +6,6 @@ dist
 .DS_Store
 .env
 .env.*
+# Copied into each package by scripts/build-package.mjs
+packages/*/README.md
+packages/*/LICENSE

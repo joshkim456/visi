@@ -1,11 +1,14 @@
 {
-  "extends": "./tsconfig.json",
+  "extends": "../../tsconfig.json",
   "compilerOptions": {
     "noEmit": false,
     "rewriteRelativeImportExtensions": true,
     "declaration": true,
-    "rootDir": "src",
+    "rootDir": "../../src",
     "outDir": "dist"
   },
-  "include": ["src"]
+  "include": [
+    "../../src/core",
+    "../../src/react"
+  ]
 }
