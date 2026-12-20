@@ -1,0 +1,48 @@
+{
+  "name": "visi-react",
+  "version": "0.2.0",
+  "description": "A face for your agent. A React avatar with live expressions, gestures and gaze.",
+  "keywords": [
+    "react",
+    "avatar",
+    "ai",
+    "agent",
+    "character",
+    "face",
+    "emotion",
+    "animation",
+    "webgl",
+    "canvas"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/joshkim456/visi.git",
+    "directory": "packages/react"
+  },
+  "homepage": "https://github.com/joshkim456/visi#readme",
+  "bugs": {
+    "url": "https://github.com/joshkim456/visi/issues"
+  },
+  "type": "module",
+  "main": "./dist/react/index.js",
+  "types": "./dist/react/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/react/index.d.ts",
+      "default": "./dist/react/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "node ../../scripts/build-package.mjs react",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "react": "^18.0.0 || ^19.0.0"
+  },
+  "author": "joshkim456"
+}

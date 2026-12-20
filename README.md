@@ -10,9 +10,21 @@ A face for your agent. Give it a feeling and tell it what your agent is doing. I
   <img src="https://raw.githubusercontent.com/joshkim456/visi/main/.github/readme/banner.webp" width="880" alt="Seven visi characters side by side, each showing a different feeling">
 </p>
 
+## Install
+
+visi comes as one package for each framework. Each needs a browser with WebGL.
+
+| Framework | Package | Install | Needs |
+|---|---|---|---|
+| React | [`visi-react`](https://www.npmjs.com/package/visi-react) | `npm install visi-react` | React 18 or 19 |
+| Svelte | [`visi-svelte`](https://www.npmjs.com/package/visi-svelte) | `npm install visi-svelte` | Svelte 5 |
+| Vue | [`visi-vue`](https://www.npmjs.com/package/visi-vue) | `npm install visi-vue` | Vue 3.3 or later |
+
+All three export the same names and the same store. Only the `<Visi>` component and `useVisi` differ by framework. The examples in the rest of this README call the store, so they work the same in all three.
+
 ## Usage
 
-[`visi-react`](https://www.npmjs.com/package/visi-react) needs React 18 or 19 and a browser with WebGL.
+### React
 
 ```sh
 npm install visi-react
@@ -44,11 +56,73 @@ export function Face() {
 }
 ```
 
+On the server, `<Visi>` renders an empty canvas. Drawing starts in the browser once the component mounts. In the Next.js App Router, create the visi in a client component.
+
+### Svelte
+
+```sh
+npm install visi-svelte
+```
+
+```svelte
+<script>
+  import { Visi, createVisi, useVisi } from 'visi-svelte'
+
+  const visi = createVisi({ figure: 'visitor' })
+  const state = useVisi(visi) // a Svelte store
+
+  function acknowledge() {
+    visi.listen()
+    visi.feel('warm', { hold: 2 })
+    visi.accent('soft-nod')
+  }
+</script>
+
+<div style="width: 320px; height: 320px">
+  <Visi {visi} />
+</div>
+<button type="button" onclick={acknowledge}>Say hello</button>
+<p>{$state.activity}</p>
+```
+
+`target` also accepts an element from `bind:this`. `class` and `style` are passed to the canvas.
+
+### Vue
+
+```sh
+npm install visi-vue
+```
+
+```vue
+<script setup>
+import { Visi, createVisi, useVisi } from 'visi-vue'
+
+const visi = createVisi({ figure: 'visitor' })
+const state = useVisi(visi) // a ref
+
+function acknowledge() {
+  visi.listen()
+  visi.feel('warm', { hold: 2 })
+  visi.accent('soft-nod')
+}
+</script>
+
+<template>
+  <div style="width: 320px; height: 320px">
+    <Visi :visi="visi" />
+  </div>
+  <button type="button" @click="acknowledge">Say hello</button>
+  <p>{{ state.activity }}</p>
+</template>
+```
+
+`target` also accepts an element from a template ref. `class` and `style` fall through to the canvas. Keep the visi out of `reactive()`. A plain variable, `shallowRef` or `computed` is fine.
+
+### In every framework
+
 Create the store once with `createVisi`. Call its methods from the events your app already receives.
 
 `<Visi>` renders the avatar on a canvas that fills its parent element. The canvas background is transparent.
-
-On the server, `<Visi>` renders an empty canvas. Drawing starts in the browser once the component mounts. In the Next.js App Router, create the visi in a client component.
 
 [Feelings](#feelings) · [Activities](#activities) · [Gaze](#gaze) · [Framing](#framing) · [Characters](#characters) · [Listening](#listening) · [Speech](#speech) · [Agent tool](#using-visi-with-an-agent) · [API reference](#api-reference)
 
@@ -112,7 +186,7 @@ While the activity is `working`, the avatar gathers into a ball. This happens on
 
 ## Gaze
 
-Pass a React ref to `target` when your agent refers to something on screen. The eyes move first. The head and shoulders follow. The app chooses the element and decides when to release it.
+Pass an element to `target` when your agent refers to something on screen: a React ref, an element from Svelte's `bind:this` or a Vue template ref. The eyes move first. The head and shoulders follow. The app chooses the element and decides when to release it.
 
 ```tsx
 'use client'
@@ -286,7 +360,7 @@ You can still set any feeling or activity after loading a preset. Save `visi.sta
 
 `feeling` is `null` while the avatar is in its resting mood. Otherwise it is a point with one extra field, `until`. `until` is a Unix timestamp in milliseconds for when the feeling ends, or `null` if the feeling has no end.
 
-`visi.subscribe(listener)` calls `listener` after every change and returns an unsubscribe function. In React, `useVisi(visi)` returns the current state and re-renders your component when it changes.
+`visi.subscribe(listener)` calls `listener` after every change and returns an unsubscribe function. `useVisi(visi)` gives you the current state and keeps it up to date. In React it is a hook that re-renders your component, in Svelte a store and in Vue a ref.
 
 ## Listening
 
@@ -372,14 +446,14 @@ One test with a realtime voice model compared two settings of the model's thinki
 
 ## API reference
 
-The package exports ten values and sixteen types.
+Each package exports ten values and sixteen types. `visi-svelte` also exports `VisiProps` and `visi-vue` exports `VisiTarget`.
 
 ### Exports
 
 | Export | Description |
 |---|---|
 | `Visi` | The component that renders a visi |
-| `useVisi(visi)` | A hook that returns the current state and re-renders when it changes |
+| `useVisi(visi)` | The current state, kept up to date: a hook in React, a store in Svelte, a ref in Vue |
 | `createVisi(options)` | Creates a visi and returns an object with its state and its methods |
 | `expressTool(visi)` | Creates the tool a language model calls to show a feeling |
 | `FEELING_NAMES` | The names of the eleven feelings, as an array |
@@ -521,15 +595,27 @@ The three numbers are required. A number outside its range is clamped to the nea
 
 ## Development
 
+The repository is an npm workspace. The shared code is in `src/core` and each framework's component is in `src/react`, `src/svelte` or `src/vue`. Each package in `packages/` builds the core together with its own component.
+
 ```sh
-npm ci
+npm install
 npm test              # runs the library's tests
 npm run typecheck
-npm run build         # builds the library into dist
-npm run test:package  # builds, then loads the package the way an app that installed it would
+npm run build         # builds all three packages into packages/*/dist
+npm run test:package  # builds, then loads each package the way an app that installed it would
 ```
 
 The tests run the TypeScript source directly in Node. They pass on Node 24.
+
+To publish, bump the `version` in the package's `package.json`, then:
+
+```sh
+npm publish -w packages/react
+npm publish -w packages/svelte
+npm publish -w packages/vue
+```
+
+`npm publish` builds the package first and copies this README and the licence into it.
 
 ## Licence
 
