@@ -1,6 +1,6 @@
 {
   "name": "visi-react",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A face for your agent. A React avatar with live expressions, gestures and gaze.",
   "keywords": [
     "react",
