@@ -10,7 +10,7 @@ import { SPIKINESS, WORK_WAIT } from "./data.ts";
 import { EASED, type Feeling, type FeelingName } from "./feelings.ts";
 import { PAD_POINTS, padFor } from "./pad.ts";
 import { BODIES, type BodyName } from "./parts/bodies.ts";
-import { customEyes, customHead, type EyeOptions, type HeadOptions } from "./parts/custom.ts";
+import { customEyes, customHead, numberIn, type EyeOptions, type HeadOptions } from "./parts/custom.ts";
 import { FIGURES, allowed, type Build, type Character, type FigureName } from "./parts/figure.ts";
 import { HEADS, OWN_EYES, type CustomHead, type EyeSettings, type HeadName } from "./parts/heads.ts";
 import type { Pad } from "./types.ts";
@@ -32,6 +32,8 @@ export type VisiState = {
   form: Form;
   /** How tall the spikes stand on the figure and on the ball, 0 to 1. */
   spikiness: number;
+  /** How strongly feelings and activities move the face, head and shoulders, 0 to 1. */
+  expressiveness: number;
 };
 
 /** A set of changes made as one. A part left out stays as it is. */
@@ -43,6 +45,8 @@ export type Preset = {
   activity?: Activity;
   /** How tall the spikes stand, 0 to 1. */
   spikiness?: number;
+  /** How strongly feelings and activities move the face, head and shoulders, 0 to 1. */
+  expressiveness?: number;
   figure?: FigureName;
   head?: HeadName | HeadOptions;
   body?: BodyName;
@@ -60,6 +64,8 @@ export type VisiOptions<Name extends string = never> = Character & {
   ballWhileWorking?: boolean;
   /** How tall the spikes stand, 0 to 1. */
   spikiness?: number;
+  /** How strongly feelings and activities move the face, head and shoulders, 0 to 1. 1 when left out. Colours, spikes and accents keep their strength. */
+  expressiveness?: number;
   /** The head and eyes follow the pointer. On when left out. Off, they rest facing front. */
   followPointer?: boolean;
   /** Changes to the feelings' colours. A feeling's own colours come first, then the turn, then the tint. */
@@ -178,7 +184,7 @@ const own = (table: object, name: unknown): boolean => typeof name === "string" 
 
 /** What `load` takes as an object: a preset's parts, and the parts only a whole state has. */
 type Loadable = Omit<Preset, "feeling"> & { feeling?: FeelingName | Pad | (Pad & { until: number | null }) | null; restingMood?: FeelingName | Pad; form?: Form };
-const PARTS = ["feeling", "hold", "activity", "spikiness", "figure", "head", "body", "eyes", "restingMood", "form"];
+const PARTS = ["feeling", "hold", "activity", "spikiness", "expressiveness", "figure", "head", "body", "eyes", "restingMood", "form"];
 
 /** Throws when a preset or a state cannot be loaded. `where` names it in the error. A head or a body given alone is checked against the other part when it is loaded. */
 function check(asked: unknown, where: string): asserts asked is Loadable {
@@ -198,13 +204,14 @@ function check(asked: unknown, where: string): asserts asked is Loadable {
   };
   if (given.feeling !== undefined && given.feeling !== null) feeling("feeling", given.feeling);
   if (given.restingMood !== undefined) feeling("restingMood", given.restingMood);
-  const { hold, activity, spikiness, form, figure, head, body, eyes } = given;
+  const { hold, activity, spikiness, expressiveness, form, figure, head, body, eyes } = given;
   if (hold !== undefined) {
     if (!(typeof hold === "number" && Number.isFinite(hold) && hold >= 0)) throw wrong(`hold is ${shown(hold)}. It must be a number of seconds, 0 or more`);
     if (given.feeling === undefined || given.feeling === null) throw wrong("hold needs a feeling to hold");
   }
   if (activity !== undefined && !(ACTIVITY_NAMES as readonly unknown[]).includes(activity)) throw wrong(`no activity named ${shown(activity)}`);
   if (spikiness !== undefined && !(typeof spikiness === "number" && Number.isFinite(spikiness))) throw wrong(`spikiness is ${shown(spikiness)}. It must be a number`);
+  numberIn(expressiveness, "expressiveness", [0, 1], 1, wrong);
   if (form !== undefined && form !== "figure" && form !== "ball") throw wrong(`no form named ${shown(form)}`);
   if (figure !== undefined && !own(FIGURES, figure)) throw wrong(`no figure named ${shown(figure)}`);
   if (head !== null && typeof head === "object") customHead(head, wrong);
@@ -241,6 +248,7 @@ export function createVisi<Name extends string = never>(options: VisiOptions<Nam
     activity: "idle",
     form: "figure",
     spikiness: unit(options.spikiness ?? SPIKINESS),
+    expressiveness: numberIn(options.expressiveness, "expressiveness", [0, 1], 1, (problem) => new Error(`visi: ${problem}`)),
   };
   const listeners = new Set<() => void>();
   let returning: ReturnType<typeof setTimeout> | null = null;
@@ -370,6 +378,7 @@ export function createVisi<Name extends string = never>(options: VisiOptions<Nam
       const next: Partial<VisiState> = castFor(asked, state);
       if (asked.restingMood !== undefined) next.restingMood = padFor(asked.restingMood);
       if (asked.spikiness !== undefined) next.spikiness = unit(asked.spikiness);
+      if (asked.expressiveness !== undefined) next.expressiveness = unit(asked.expressiveness);
       if (asked.feeling !== undefined) {
         const saved = asked.feeling !== null && typeof asked.feeling === "object" && "until" in asked.feeling ? (asked.feeling.until ?? null) : null;
         const until = asked.hold !== undefined ? Date.now() + asked.hold * 1000 : saved;
