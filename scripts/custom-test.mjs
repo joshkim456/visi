@@ -196,6 +196,34 @@ const still = (options, feeling, activity = "idle", view = {}) => {
   check("the head stays on the canvas", side < 1, `${fixed(side, 2)} of the way to the edge at most`);
 }
 
+// A custom character in motion: its accents, its gaze, the ball and back, in both framings.
+{
+  for (const framing of ["bust", "face"]) {
+    const visi = createVisi({ head: { from: "drop", width: 1.4, height: 1.4, roundness: 0 }, body: "mountain", eyes: { size: 1.6, spacing: 1.5 }, restingMood: "startled" });
+    const view = shown(visi, { framing });
+    let finite = true;
+    const run = (frames) => {
+      let last;
+      for (let i = 0; i < frames; i++) {
+        last = view.draw();
+        finite &&= Object.values(last).every((values) => values.every(Number.isFinite));
+      }
+      return last;
+    };
+    visi.speak();
+    const before = run(30).uTurn[1];
+    visi.accent("hard-nod");
+    const nod = run(8).uTurn[1];
+    visi.form("ball");
+    const ball = run(240).uBall[0];
+    visi.form("figure");
+    visi.character({ head: "small", eyes: {} });
+    const back = run(240);
+    const small = shown(createVisi({ head: "small", body: "mountain" }), { framing }).draw();
+    check(`in ${framing} framing it nods, gathers into the ball and turns into a designed head`, finite && nod < before - 0.02 && ball === 1 && back.uBall[0] === 0 && same(back.outline, small.outline) && same(back.uEye, small.uEye));
+  }
+}
+
 // The eyes' colour.
 {
   const glow = (colour, activity) => still({ figure: "visitor", eyes: { colour } }, "calm", activity);

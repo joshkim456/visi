@@ -176,18 +176,18 @@ export type Build = { head: HeadName | CustomHead; body: BodyName; eyes?: EyeSet
 
 /** The furthest out an eye may sit, as the sine of its angle round the head. The head still turns 20 degrees with its eyes there. */
 const EYE_OUT = 0.68;
-/** The tallest an eye at rest may reach from the head's middle, as a share of the half height. */
-const EYE_HIGH = 0.5;
 /** The tallest a feeling may make the eyes of a custom head, as `eyeHigh` counts it. A flat head curves away sooner above its eyes and has less room. */
-const eyeHighest = (head: Head) => 0.35 + 0.7 * Math.min(0.72, head.half / head.wide);
+const eyeHighest = (head: Pick<Head, "half" | "wide">) => 0.35 + 0.7 * Math.min(0.72, head.half / head.wide);
+/** The share of that an eye may take at rest. The feelings have what is left. */
+const EYE_REST = 0.75;
 /** The clear skin outside an eye, as a share of the face's half-width there. */
 const EYE_EDGE = 0.08;
 /** The least an eye's middle may be from the middle line, in half-widths of the eye. A feeling has room to grow it. */
 const EYE_APART = 1.4;
 
 /** Shrinks the eyes and moves them in or out until they are on the face and apart. The designed heads' own eyes are inside every limit. */
-export function fittedEyes(figure: Pick<Figure, "head" | "half">, eyes: Eyes): Eyes {
-  const tall = Math.min(1, (EYE_HIGH * figure.half - Math.abs(eyes.y)) / eyes.halfTall);
+export function fittedEyes(figure: Pick<Figure, "head" | "half" | "wide">, eyes: Eyes): Eyes {
+  const tall = Math.min(1, (EYE_REST * eyeHighest(figure) * figure.half - Math.abs(eyes.y)) / eyes.halfTall);
   let face = Infinity;
   for (const at of [-1, 0, 1]) face = Math.min(face, headWidthAt(figure, eyes.y + at * tall * eyes.halfTall));
   const edge = (1 - EYE_EDGE) * face;
@@ -224,7 +224,7 @@ export function figureFor(pair: Build): Figure {
     pivot: head.pivot,
     depth: head.depth,
     drift: head.drift,
-    eyes: fittedEyes({ head: widths, half: head.half }, eyes),
+    eyes: fittedEyes({ head: widths, half: head.half, wide: head.wide }, eyes),
     eyeColour,
     shine: smooth(...SHINE, 0.299 * eyeColour[0] + 0.587 * eyeColour[1] + 0.114 * eyeColour[2]),
     top,
