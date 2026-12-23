@@ -32,6 +32,7 @@ uniform vec2 uBallEye;   // the eyes on the ball: how much smaller they are, and
 uniform vec2 uShow;      // how strongly the fine spikes pale what they stand on: on the figure, on the ball
 uniform float uUnit;     // pixels in one figure unit
 uniform float uLift;     // head centre above the window centre, in units
+uniform float uWidens;   // above 0 on a custom head: it swells by widening its slices
 uniform float uRaise;    // how much sooner the bust fades out, in units. A figure that sits lower fades sooner by as much
 uniform float uFace;     // 0 for the bust, 1 for the face alone
 uniform vec3 uTurn;      // yaw, pitch, roll in radians
@@ -191,6 +192,13 @@ vec2 sproutDistance(vec2 q, vec2 centre, vec2 frame) {
 
 // The head on its way to becoming the ball. Each is measured in its own frame and the two are blended.
 float figureDistance(vec3 local) {
+  // A flat or squared-off head has a wide chin, and pushing its whole surface out would grow a brim there.
+  if (uWidens > 0.0 && gSwell > 0.0) {
+    float from = (local.y - gSwellAt) / (0.48 * uHead.y);
+    float wider = 1.0 + gSwell / uHead.x * exp(-from * from);
+    float head = headDistance(vec3(local.x / wider, local.y, local.z / wider));
+    return gShape <= 0.0 ? head : mix(head, ballDistance(gSpin * local), gShape);
+  }
   float d = gShape <= 0.0 ? headDistance(local)
     : gShape >= 1.0 ? ballDistance(gSpin * local)
     : mix(headDistance(local), ballDistance(gSpin * local), gShape);

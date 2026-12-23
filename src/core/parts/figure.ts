@@ -121,6 +121,8 @@ export type Figure = {
   lift: number;
   /** The furthest the eyes may reach from the head's middle, as a share of its half height. A designed head's eyes are never held by it. */
   eyeHigh: number;
+  /** 1 on a custom head, whose slices widen as the body arrives in it. 0 on a designed head, whose whole surface swells. */
+  widens: number;
   /**
    * How far towards the head's middle a sprout's root is drawn in at each of PLACES + 1 places round the head, from the crown
    * to the chin. 1 is not at all. A pointed crown is narrower than the oval the roots sit on. sprouts.ts reads it.
@@ -236,6 +238,7 @@ export function figureFor(pair: Build): Figure {
     body: Float32Array.from(neck < body.neck ? withNeck(body.widths, neck) : body.widths),
     turn: TURN_RANGE,
     lift: HEAD_LIFT - Math.max(0, crownReach(head) - CROWN_MOST),
+    widens: head === HEADS[designOf(pair.head)] ? 0 : 1,
     eyeHigh: head === HEADS[designOf(pair.head)] && size === 1 && spacing === 1 ? 2 : eyeHighest(head),
     pulls: pullsFor(widths, head.half, head.wide),
   };
@@ -268,6 +271,7 @@ export function mixFigures(a: Figure, b: Figure, t: number): Figure {
     body: row(a.body, b.body),
     turn: mix(a.turn, b.turn, t),
     lift: mix(a.lift, b.lift, t),
+    widens: mix(a.widens, b.widens, t),
     eyeHigh: mix(a.eyeHigh, b.eyeHigh, t),
     pulls: row(a.pulls, b.pulls),
   };

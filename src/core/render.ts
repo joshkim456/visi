@@ -382,6 +382,7 @@ export function mount(canvas: HTMLCanvasElement, visi: { readonly state: VisiSta
     program.set("uFace", face ? 1 : 0);
     program.set("uUnit", (framing?.unit ?? unitPx(size)) * dpr);
     program.set("uLift", framing?.lift ?? figure.lift);
+    program.set("uWidens", figure.widens);
     program.set("uRaise", HEAD_LIFT - figure.lift);
     program.setList("uBlob", 4, blobEnds);
     program.setList("uBlobFat", 2, blobFat);
