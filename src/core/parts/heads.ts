@@ -107,18 +107,19 @@ const SMALL_NEAR_ROUND = { fx: 0.6, fy: 0, w: 0.052, h: 0.06, tilt: 0, pill: 1, 
 /** Depth of every head as a share of its width. */
 const DEPTH = 1.1;
 
-export const HEADS = {
-  small: head({ name: "Small", half: 0.105, wide: 0.115, mid: -0.1, low: 2.1, high: 2.0, depth: DEPTH, pivot: -0.24, eyes: SMALL_WIDE_SET }),
+const SPECS = {
+  small: { name: "Small", half: 0.105, wide: 0.115, mid: -0.1, low: 2.1, high: 2.0, depth: DEPTH, pivot: -0.24, eyes: SMALL_WIDE_SET },
   // Its turning point is 0.110 units above its chin, on a line fitted to the other heads' turning points: 0.042 plus 0.36 of the half height.
-  capsule: head({ name: "Capsule", half: 0.19, wide: 0.105, mid: 0, low: 3.2, high: 3.2, depth: DEPTH, pivot: -0.42, eyes: LONG_PILLS }),
-  big: head({ name: "Big", half: 0.17, wide: 0.16, mid: -0.15, low: 2.3, high: 2.1, depth: DEPTH, pivot: -0.41, eyes: ROUND_AND_BIG }),
-  block: head({ name: "Block", half: 0.12, wide: 0.125, mid: 0.6, low: 2.6, high: 2.95, depth: DEPTH, pivot: -0.3, eyes: LEVEL_BARS }),
-  pebble: head({ name: "Pebble", half: 0.115, wide: 0.16, mid: -0.1, low: 1.9, high: 1.8, depth: DEPTH, pivot: -0.26, eyes: { ...TALL_PILLS, fx: 0.41 } }),
-  drop: head({ name: "Drop", half: 0.17, wide: 0.12, mid: -0.35, low: 2.2, high: 1.55, depth: DEPTH, pivot: -0.42, eyes: { ...TALL_PILLS, fx: 0.4 } }),
-  dome: head({ name: "Dome", half: 0.13, wide: 0.135, mid: -0.7, low: 5, high: 2.0, depth: DEPTH, pivot: -0.35, eyes: ROUND }),
+  capsule: { name: "Capsule", half: 0.19, wide: 0.105, mid: 0, low: 3.2, high: 3.2, depth: DEPTH, pivot: -0.42, eyes: LONG_PILLS },
+  big: { name: "Big", half: 0.17, wide: 0.16, mid: -0.15, low: 2.3, high: 2.1, depth: DEPTH, pivot: -0.41, eyes: ROUND_AND_BIG },
+  block: { name: "Block", half: 0.12, wide: 0.125, mid: 0.6, low: 2.6, high: 2.95, depth: DEPTH, pivot: -0.3, eyes: LEVEL_BARS },
+  pebble: { name: "Pebble", half: 0.115, wide: 0.16, mid: -0.1, low: 1.9, high: 1.8, depth: DEPTH, pivot: -0.26, eyes: { ...TALL_PILLS, fx: 0.41 } },
+  drop: { name: "Drop", half: 0.17, wide: 0.12, mid: -0.35, low: 2.2, high: 1.55, depth: DEPTH, pivot: -0.42, eyes: { ...TALL_PILLS, fx: 0.4 } },
+  dome: { name: "Dome", half: 0.13, wide: 0.135, mid: -0.7, low: 5, high: 2.0, depth: DEPTH, pivot: -0.35, eyes: ROUND },
   // Its turning point leaves 0.0598 of room for a neck, as Small has.
-  loaf: head({ name: "Loaf", half: 0.095, wide: 0.19, mid: 0, low: 3.2, high: 3.2, depth: DEPTH, pivot: -0.16, eyes: SMALL_NEAR_ROUND }),
-} as const satisfies Record<string, Head>;
+  loaf: { name: "Loaf", half: 0.095, wide: 0.19, mid: 0, low: 3.2, high: 3.2, depth: DEPTH, pivot: -0.16, eyes: SMALL_NEAR_ROUND },
+} as const satisfies Record<string, Spec>;
 
-export type HeadName = keyof typeof HEADS;
-export const HEAD_NAMES = Object.keys(HEADS) as HeadName[];
+export type HeadName = keyof typeof SPECS;
+export const HEAD_NAMES = Object.keys(SPECS) as HeadName[];
+export const HEADS = Object.fromEntries(HEAD_NAMES.map((name) => [name, head(SPECS[name])])) as Record<HeadName, Head>;
