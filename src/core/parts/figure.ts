@@ -1,9 +1,11 @@
 // A figure: one head on one body, as the numbers the shader and the render
 // loop read. Also which heads may sit on which bodies, and the pairs that have
 // names. No React, no DOM.
+import { rgbFrom } from "../colours.ts";
+import type { Rgb } from "../types.ts";
 import type { HeadOptions } from "./custom.ts";
 import { BODIES, BODY_NAMES, withNeck, type Body, type BodyName } from "./bodies.ts";
-import { HEADS, HEAD_NAMES, SAMPLES, designOf, headFor, type CustomHead, type Eyes, type Head, type HeadName } from "./heads.ts";
+import { HEADS, HEAD_NAMES, OWN_EYES, SAMPLES, designOf, headFor, type CustomHead, type EyeSettings, type Eyes, type Head, type HeadName } from "./heads.ts";
 
 /** How far above the chin a body's top sits on a pair with no name, in units. A named figure has its own (`sink` in FIGURES). */
 export const TUCK = 0.03;
@@ -101,6 +103,9 @@ export type Figure = {
   depth: number;
   drift: number;
   eyes: Eyes;
+  /** The eyes' colour, and how much of their glow they give off. White eyes give all of it and dark eyes none. */
+  eyeColour: Rgb;
+  shine: number;
   /** The body in the head's frame: the heights its widths run between, its neck and its widest half-width. */
   top: number;
   base: number;
@@ -166,8 +171,8 @@ export function pullAt(figure: Pick<Figure, "pulls">, place: number): number {
   return read(figure.pulls, Math.abs(place - 2 * Math.PI * Math.round(place / (2 * Math.PI))) / Math.PI);
 }
 
-/** What a figure is built from: a designed head or a custom one, and a body. */
-export type Build = { head: HeadName | CustomHead; body: BodyName };
+/** What a figure is built from: a designed head or a custom one, a body, and what is changed about the head's eyes. */
+export type Build = { head: HeadName | CustomHead; body: BodyName; eyes?: EyeSettings };
 
 /** The furthest out an eye may sit, as the sine of its angle round the head. The head still turns 20 degrees with its eyes there. */
 const EYE_OUT = 0.68;
@@ -193,6 +198,9 @@ export function fittedEyes(figure: Pick<Figure, "head" | "half">, eyes: Eyes): E
   return { ...eyes, x: Math.min(most, Math.max(EYE_APART * halfWide, eyes.x)), halfWide, halfTall: eyes.halfTall * size };
 }
 
+/** How light a colour of the eyes is when they start to glow, and when they glow in full, 0 to 1. */
+const SHINE = [0.35, 0.8] as const;
+
 /** How high above the window's middle the top of a head reaches when startled, sprouts and all, in units. Measured on the designed heads and on large custom ones. */
 const crownReach = (head: Head) => HEAD_LIFT + 1.24 * head.half + 0.71 * Math.sqrt(head.wide * head.half) + 0.067;
 /** The highest that may be, in units. The Capsule head reaches just under it. */
@@ -204,6 +212,9 @@ export function figureFor(pair: Build): Figure {
   const named = figureName({ head: designOf(pair.head), body: pair.body });
   // A small custom head leaves less room for the neck. The neck is narrowed until it ends inside the head.
   const neck = Math.min(body.neck, roomOf(head));
+  const { size, spacing, colour } = pair.eyes ?? OWN_EYES;
+  const eyeColour = rgbFrom(colour, "eyes.colour");
+  const eyes = { ...head.eyes, x: head.eyes.x * spacing, halfWide: head.eyes.halfWide * size, halfTall: head.eyes.halfTall * size };
   // The body's top stays below the point the head turns about, where the neck ends.
   const top = Math.min(-head.half + (named ? FIGURES[named].sink : TUCK), head.pivot);
   const widths = Float32Array.from(head.widths);
@@ -213,7 +224,9 @@ export function figureFor(pair: Build): Figure {
     pivot: head.pivot,
     depth: head.depth,
     drift: head.drift,
-    eyes: fittedEyes({ head: widths, half: head.half }, head.eyes),
+    eyes: fittedEyes({ head: widths, half: head.half }, eyes),
+    eyeColour,
+    shine: smooth(...SHINE, 0.299 * eyeColour[0] + 0.587 * eyeColour[1] + 0.114 * eyeColour[2]),
     top,
     base: top + body.base - body.top,
     neck,
@@ -223,7 +236,7 @@ export function figureFor(pair: Build): Figure {
     body: Float32Array.from(neck < body.neck ? withNeck(body.widths, neck) : body.widths),
     turn: TURN_RANGE,
     lift: HEAD_LIFT - Math.max(0, crownReach(head) - CROWN_MOST),
-    eyeHigh: head === HEADS[designOf(pair.head)] ? 2 : EYE_HIGHEST,
+    eyeHigh: head === HEADS[designOf(pair.head)] && size === 1 && spacing === 1 ? 2 : EYE_HIGHEST,
     pulls: pullsFor(widths, head.half, head.wide),
   };
   // Where the eye sits round the head's front, as an angle from straight ahead.
@@ -244,6 +257,8 @@ export function mixFigures(a: Figure, b: Figure, t: number): Figure {
     depth: mix(a.depth, b.depth, t),
     drift: mix(a.drift, b.drift, t),
     eyes,
+    eyeColour: [mix(a.eyeColour[0], b.eyeColour[0], t), mix(a.eyeColour[1], b.eyeColour[1], t), mix(a.eyeColour[2], b.eyeColour[2], t)],
+    shine: mix(a.shine, b.shine, t),
     top: mix(a.top, b.top, t),
     base: mix(a.base, b.base, t),
     neck: mix(a.neck, b.neck, t),

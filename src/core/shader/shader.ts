@@ -44,6 +44,7 @@ uniform vec4 uBlob[BLOBS];    // what grows out of the head: each one's root and
 uniform vec2 uBlobFat[BLOBS]; // each one's half-width at its root and at its tip
 uniform vec2 uBlobs;          // 1 while any of them is out, and how softly neighbours run together, in units
 uniform float uGlow;
+uniform vec3 uEyeColour; // the eyes' colour, and the colour of the light round them
 uniform float uSoft;
 uniform float uBreath;   // -1 to 1
 uniform vec2 uGaze;      // how far the eyes have slid across the face, in units
@@ -514,8 +515,8 @@ void main() {
       vec2 right = eye(spun.xy / eyeScale - eyeRight, 1.0, uOpen.y, aa);
       float glow = max(left.y, right.y) * uGlow * facing;
       float core = max(left.x, right.x);
-      headColor = mix(headColor, vec3(1.0), clamp(glow * 0.75, 0.0, 1.0));
-      headColor = mix(headColor, vec3(1.0), core);
+      headColor = mix(headColor, uEyeColour, clamp(glow * 0.75, 0.0, 1.0));
+      headColor = mix(headColor, uEyeColour, core);
       headAlpha = max(headAlpha, core);
     }
     paint = headColor * headAlpha + paint * (1.0 - cover);

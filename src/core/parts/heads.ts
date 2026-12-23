@@ -137,6 +137,13 @@ export const HEADS = Object.fromEntries(HEAD_NAMES.map((name) => [name, head(SPE
 /** A head made from a designed one. `width` and `height` multiply its own. `roundness` is 0 squared off, 0.5 as drawn and 1 an oval. */
 export type CustomHead = { from: HeadName; width: number; height: number; roundness: number };
 
+/** What is changed about a head's own eyes. `size` and `spacing` multiply them. `colour` is a hex colour. */
+export type EyeSettings = { size: number; spacing: number; colour: string };
+/** Eyes as the head has them. */
+export const OWN_EYES: EyeSettings = { size: 1, spacing: 1, colour: "#ffffff" };
+/** The least and most of each number of the eyes. */
+export const EYE_RANGE = { size: [0.6, 1.6], spacing: [0.6, 1.5] } as const;
+
 /** The least and most of each number of a custom head. */
 export const HEAD_RANGE = { width: [0.7, 1.4], height: [0.7, 1.4], roundness: [0, 1] } as const;
 /** The tallest half height a custom head may have, in units. A taller one reaches the top of the canvas when startled. */

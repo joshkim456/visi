@@ -1,7 +1,7 @@
-// Reads a custom head as an app gives it. A wrong kind of value throws and the error names the option.
+// Reads a custom head and custom eyes as an app gives it. A wrong kind of value throws and the error names the option.
 // A number past either end of its range is brought back to it. No React, no DOM.
-import { shown } from "../colours.ts";
-import { HEAD_NAMES, HEAD_RANGE, heightMost, type CustomHead, type HeadName } from "./heads.ts";
+import { rgbFrom, shown } from "../colours.ts";
+import { HEAD_NAMES, HEAD_RANGE, EYE_RANGE, OWN_EYES, heightMost, type CustomHead, type EyeSettings, type HeadName } from "./heads.ts";
 
 /** Makes the error for a problem. It says where the value was given. */
 type Wrong = (problem: string) => Error;
@@ -15,6 +15,16 @@ export type HeadOptions = {
   height?: number;
   /** How round its outline is: 0 squared off, 0.5 the designed head's own curve, 1 an oval. */
   roundness?: number;
+};
+
+/** Changes to the head's own eyes. A part left out is as the head has it. */
+export type EyeOptions = {
+  /** Their size, as a multiple of the head's own. 0.6 to 1.6. */
+  size?: number;
+  /** How far apart they are, as a multiple of the head's own. 0.6 to 1.5. */
+  spacing?: number;
+  /** A hex colour such as "#2b1a26". A pale eye glows in its colour and a dark one has no glow. White when left out. */
+  colour?: string;
 };
 
 /** The object `given` with only the parts in `parts`. `name` is the option it was given for. */
@@ -40,5 +50,15 @@ export function customHead(given: unknown, wrong: Wrong): CustomHead {
     width: numberIn(width, "head.width", HEAD_RANGE.width, 1, wrong),
     height: numberIn(height, "head.height", [HEAD_RANGE.height[0], heightMost(design)], 1, wrong),
     roundness: numberIn(roundness, "head.roundness", HEAD_RANGE.roundness, 0.5, wrong),
+  };
+}
+
+export function customEyes(given: unknown, wrong: Wrong): EyeSettings {
+  const { size, spacing, colour } = partsOf(given, "eyes", ["size", "spacing", "colour"], wrong);
+  if (colour !== undefined) rgbFrom(colour, "eyes.colour", wrong);
+  return {
+    size: numberIn(size, "eyes.size", EYE_RANGE.size, 1, wrong),
+    spacing: numberIn(spacing, "eyes.spacing", EYE_RANGE.spacing, 1, wrong),
+    colour: (colour as string | undefined) ?? OWN_EYES.colour,
   };
 }

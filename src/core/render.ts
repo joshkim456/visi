@@ -38,8 +38,9 @@ export type Mounted = {
 };
 
 const samePoint = (a: Pad, b: Pad) => a.pleasure === b.pleasure && a.arousal === b.arousal && a.dominance === b.dominance;
-/** A state read back from JSON holds a new object for the same custom head. */
-const sameHead = (a: Build["head"], b: Build["head"]) => a === b || (typeof a === "object" && typeof b === "object" && a.from === b.from && a.width === b.width && a.height === b.height && a.roundness === b.roundness);
+/** Whether two parts are the same. A state read back from JSON holds a new object for the same custom head or eyes. */
+const samePart = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
+const sameBuild = (a: Build, b: Build) => samePart(a.head, b.head) && a.body === b.body && samePart(a.eyes, b.eyes);
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
@@ -119,7 +120,7 @@ export function mount(canvas: HTMLCanvasElement, visi: { readonly state: VisiSta
   made?.live.asked.add(onAsked);
 
   // The figure. A change of head or body eases from the figure as drawn to the new one.
-  let pair: Build = { head: visi.state.head, body: visi.state.body };
+  let pair: Build = { head: visi.state.head, body: visi.state.body, eyes: visi.state.eyes };
   let feelings = feelingsFor(shown, HEADS[designOf(pair.head)].feelings);
   let figure: Figure = figureFor(pair);
   let from = figure;
@@ -208,8 +209,8 @@ export function mount(canvas: HTMLCanvasElement, visi: { readonly state: VisiSta
     }
 
     // The head and body. A new pair starts from whatever is drawn at this moment.
-    if (!sameHead(state.head, pair.head) || state.body !== pair.body) {
-      pair = { head: state.head, body: state.body };
+    if (!sameBuild(state, pair)) {
+      pair = { head: state.head, body: state.body, eyes: state.eyes };
       from = figure;
       to = figureFor(pair);
       morph = 0;
@@ -352,7 +353,8 @@ export function mount(canvas: HTMLCanvasElement, visi: { readonly state: VisiSta
     }
     program.setList("uPatch", 4, patches);
     program.set("uSlide", DRIFT.slide);
-    program.set("uGlow", p.glow * feel.glow);
+    program.set("uGlow", p.glow * feel.glow * figure.shine);
+    program.set("uEyeColour", ...figure.eyeColour);
     program.set("uSoft", p.soft);
     program.set("uBreath", Math.sin(clock * 1.3));
     // The ball keeps the figure's feelings: more interest sends waves across it faster and stands its spikes taller.
