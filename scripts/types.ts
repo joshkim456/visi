@@ -38,6 +38,21 @@ createVisi({
 // The resting mood can be left out.
 const resting = createVisi({ figure: "flame" });
 
+// A custom head, custom eyes and expressiveness, in the options, in a preset and in a call.
+const custom = createVisi({
+  head: { from: "capsule", width: 1.2, height: 0.9, roundness: 0.7 },
+  body: "slight",
+  eyes: { size: 1.1, spacing: 0.9, colour: "#2b1a26" },
+  expressiveness: 0.6,
+  presets: { mask: { head: { from: "big" }, eyes: {}, expressiveness: 0 } },
+});
+custom.character({ head: { from: "loaf", width: 1.1 }, eyes: { size: 1.2 } });
+custom.load(custom.state);
+// @ts-expect-error A custom head starts from a designed one.
+createVisi({ head: { width: 1.2 }, body: "slight" });
+// @ts-expect-error The eyes have no part with this name.
+createVisi({ figure: "flame", eyes: { color: "#000000" } });
+
 // An accent by kind, with its settings, or with no kind.
 resting.accent("hard-nod");
 resting.accent("glance", { side: "left", size: 1.5, speed: 0.8 });
