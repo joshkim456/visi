@@ -538,7 +538,7 @@ Without `side`, each sideways movement goes the opposite way from the previous o
 | `className`, `style` | Passed to the canvas element |
 | `label` | The accessible label a screen reader reads for the canvas |
 
-The default `label` is "A figure with two glowing eyes".
+The default `label` is "A figure with two glowing eyes". When the eyes are too dark to glow it is "A figure with two dark eyes".
 
 When the user's system asks for reduced motion, the component renders still frames.
 

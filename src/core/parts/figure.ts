@@ -222,6 +222,8 @@ export function fittedEyes(face: Face, eyes: Eyes): Eyes {
 
 /** How light a colour of the eyes is when they start to glow, and when they glow in full, 0 to 1. */
 const SHINE = [0.35, 0.8] as const;
+/** How much of their glow eyes of a colour give off: 1 for white eyes, 0 for dark ones. */
+export const shineOf = (colour: Rgb) => smooth(...SHINE, 0.299 * colour[0] + 0.587 * colour[1] + 0.114 * colour[2]);
 
 /** How high above the window's middle the top of a head reaches when startled, sprouts and all, in units. Measured on the designed heads and on large custom ones. */
 const crownReach = (head: Head) => HEAD_LIFT + 1.24 * head.half + 0.71 * Math.sqrt(head.wide * head.half) + 0.067;
@@ -251,7 +253,7 @@ export function figureFor(pair: Build): Figure {
     drift: head.drift,
     eyes: fitted,
     eyeColour,
-    shine: smooth(...SHINE, 0.299 * eyeColour[0] + 0.587 * eyeColour[1] + 0.114 * eyeColour[2]),
+    shine: shineOf(eyeColour),
     top,
     base: top + body.base - body.top,
     neck,
