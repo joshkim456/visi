@@ -121,7 +121,7 @@ export type Figure = {
   lift: number;
   /** The tallest half height an eye may be drawn at, in units. A designed head's own eyes are never held by it. */
   eyeMost: number;
-  /** 1 on a custom head, whose slices widen as the body arrives in it. 0 on a designed head, whose whole surface swells. */
+  /** 1 on a head whose slices widen as the body arrives in it. 0 on one whose whole surface swells. */
   widens: number;
   /**
    * How far towards the head's middle a sprout's root is drawn in at each of PLACES + 1 places round the head, from the crown
@@ -261,7 +261,7 @@ export function figureFor(pair: Build): Figure {
     body: Float32Array.from(neck < body.neck ? withNeck(body.widths, neck) : body.widths),
     turn: TURN_RANGE,
     lift: HEAD_LIFT - Math.max(0, crownReach(head) - CROWN_MOST),
-    widens: designed ? 0 : 1,
+    widens: head.widens ? 1 : 0,
     eyeMost: designed && size === 1 && spacing === 1 ? 2 : roomRound(face, fitted.x, fitted.y),
     pulls: pullsFor(widths, head.half, head.wide),
   };

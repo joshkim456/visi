@@ -32,7 +32,7 @@ uniform vec2 uBallEye;   // the eyes on the ball: how much smaller they are, and
 uniform vec2 uShow;      // how strongly the fine spikes pale what they stand on: on the figure, on the ball
 uniform float uUnit;     // pixels in one figure unit
 uniform float uLift;     // head centre above the window centre, in units
-uniform float uWidens;   // above 0 on a custom head: it swells by widening its slices
+uniform float uWidens;   // above 0 on a head that swells by widening its slices
 uniform float uRaise;    // how much sooner the bust fades out, in units. A figure that sits lower fades sooner by as much
 uniform float uFace;     // 0 for the bust, 1 for the face alone
 uniform vec3 uTurn;      // yaw, pitch, roll in radians

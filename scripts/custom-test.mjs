@@ -97,6 +97,7 @@ const still = (options, feeling, activity = "idle", view = {}) => {
   const wide = still({ head: { from: "capsule", width: 1.2, height: 0.9 }, body: "slight" });
   const plain = still({ figure: "visitor" });
   check("width and height multiply the head's own", fixed(wide.uHead[0] / plain.uHead[0]) === 1.2 && fixed(wide.uHead[1] / plain.uHead[1]) === 0.9);
+  check("loaf and every custom head swell by widening, and the other designed heads as before", HEAD_NAMES.every((head) => still({ head, body: "slight" }).uWidens[0] === (head === "loaf" ? 1 : 0) && still({ head: { from: head, width: 1.1 }, body: "slight" }).uWidens[0] === 1));
   const middle = (roundness) => headFor({ from: "capsule", width: 1, height: 1, roundness }).widths[480] / 0.105;
   check("roundness 0 is squarer than the designed head and 1 is an oval", middle(0) > middle(0.5) && middle(0.5) > middle(1) && Math.abs(middle(1) - Math.sqrt(1 - ((2 * 480) / 511 - 1) ** 2)) < 1e-9, [0, 0.5, 1].map((r) => fixed(middle(r))).join(", "));
 }

@@ -37,6 +37,8 @@ export type Head = {
   drift: number;
   /** Height of the point the head turns about, in units from its middle. The neck ends here in a round cap. */
   pivot: number;
+  /** Its slices widen as the body arrives in it. On a head without this the whole surface swells, which would grow a brim at a wide flat chin. */
+  widens?: boolean;
   eyes: Eyes;
   /** This head's own numbers for a feeling. They replace the shared ones. */
   feelings?: Partial<Record<FeelingName, Partial<Feeling>>>;
@@ -79,6 +81,7 @@ type Spec = Shape & {
   depth: number;
   /** The turning point as a share of the half height, from the middle. */
   pivot: number;
+  widens?: boolean;
   /** The eyes: centre as shares of the half-width and half height, then width, height and tilt. */
   eyes: { fx: number; fy: number; w: number; h: number; tilt: number; pill: number; swing: number };
 };
@@ -93,6 +96,7 @@ function head(spec: Spec): Head {
     depth: spec.depth,
     drift: 0,
     pivot: spec.pivot * spec.half,
+    widens: spec.widens,
     eyes: {
       x: spec.eyes.fx * spec.wide,
       y: spec.eyes.fy * spec.half,
@@ -127,7 +131,7 @@ const SPECS = {
   drop: { name: "Drop", half: 0.17, wide: 0.12, mid: -0.35, low: 2.2, high: 1.55, depth: DEPTH, pivot: -0.42, eyes: { ...TALL_PILLS, fx: 0.4 } },
   dome: { name: "Dome", half: 0.13, wide: 0.135, mid: -0.7, low: 5, high: 2.0, depth: DEPTH, pivot: -0.35, eyes: ROUND },
   // Its turning point leaves 0.0598 of room for a neck, as Small has.
-  loaf: { name: "Loaf", half: 0.095, wide: 0.19, mid: 0, low: 3.2, high: 3.2, depth: DEPTH, pivot: -0.16, eyes: SMALL_NEAR_ROUND },
+  loaf: { name: "Loaf", half: 0.095, wide: 0.19, mid: 0, low: 3.2, high: 3.2, depth: DEPTH, pivot: -0.16, widens: true, eyes: SMALL_NEAR_ROUND },
 } as const satisfies Record<string, Spec>;
 
 export type HeadName = keyof typeof SPECS;
@@ -172,6 +176,7 @@ export function headFor(asked: HeadName | CustomHead): Head {
   const size = Math.sqrt(width * height);
   return head({
     ...spec,
+    widens: true,
     half: spec.half * height,
     wide: spec.wide * width,
     low: rounded(spec.low, roundness),
