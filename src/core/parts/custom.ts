@@ -1,7 +1,7 @@
 // Reads a custom head and custom eyes as an app gives it. A wrong kind of value throws and the error names the option.
 // A number past either end of its range is brought back to it. No React, no DOM.
 import { rgbFrom, shown } from "../colours.ts";
-import { HEAD_NAMES, HEAD_RANGE, EYE_RANGE, OWN_EYES, heightLeast, heightMost, type CustomHead, type EyeSettings, type HeadName } from "./heads.ts";
+import { HEAD_NAMES, HEAD_RANGE, EYE_RANGE, OWN_EYES, heightLeast, heightMost, type CustomHead, type EyeSettings, type HeadName, type HeadShape } from "./heads.ts";
 
 /** Makes the error for a problem. It says where the value was given. */
 type Wrong = (problem: string) => Error;
@@ -41,18 +41,24 @@ export function numberIn(value: unknown, name: string, [least, most]: readonly [
   return Math.min(most, Math.max(least, value));
 }
 
-export function customHead(given: unknown, wrong: Wrong): CustomHead {
-  const { from, width, height, roundness } = partsOf(given, "head", ["from", "width", "height", "roundness"], wrong);
-  if (!(HEAD_NAMES as readonly unknown[]).includes(from)) throw wrong(`head.from is ${shown(from)}. It must be one of ${HEAD_NAMES.join(", ")}`);
-  const design = from as HeadName;
-  const wide = numberIn(width, "head.width", HEAD_RANGE.width, 1, wrong);
+const SHAPE = ["width", "height", "roundness"];
+
+/** The shape of a head made from the designed head `from`. `name` is the option it was given for. */
+export function shapeFor(from: HeadName, given: unknown, name: string, wrong: Wrong): HeadShape {
+  const { width, height, roundness } = partsOf(given, name, SHAPE, wrong);
+  const wide = numberIn(width, `${name}.width`, HEAD_RANGE.width, 1, wrong);
   return {
-    from: design,
     width: wide,
     // A height left out is raised as well when the head is too wide for it.
-    height: numberIn(height ?? 1, "head.height", [heightLeast(design, wide), heightMost(design)], 1, wrong),
-    roundness: numberIn(roundness, "head.roundness", HEAD_RANGE.roundness, 0.5, wrong),
+    height: numberIn(height ?? 1, `${name}.height`, [heightLeast(from, wide), heightMost(from)], 1, wrong),
+    roundness: numberIn(roundness, `${name}.roundness`, HEAD_RANGE.roundness, 0.5, wrong),
   };
+}
+
+export function customHead(given: unknown, wrong: Wrong): CustomHead {
+  const { from, ...shape } = partsOf(given, "head", ["from", ...SHAPE], wrong);
+  if (!(HEAD_NAMES as readonly unknown[]).includes(from)) throw wrong(`head.from is ${shown(from)}. It must be one of ${HEAD_NAMES.join(", ")}`);
+  return { from: from as HeadName, ...shapeFor(from as HeadName, shape, "head", wrong) };
 }
 
 export function customEyes(given: unknown, wrong: Wrong): EyeSettings {

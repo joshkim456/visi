@@ -1,6 +1,6 @@
 // Type checks for presets, `load`, `accent`, `voice` and `feel`. `tsc --noEmit` reads this file. Nothing runs it.
 import type { ComponentProps, RefObject } from "react";
-import { createVisi, expressTool, useVisi, Visi, type AccentName, type VisiStore } from "visi-react";
+import { createVisi, expressTool, useVisi, Visi, type AccentName, type HeadName, type VisiStore } from "visi-react";
 
 const visi = createVisi({
   figure: "visitor",
@@ -48,6 +48,10 @@ const custom = createVisi({
 });
 custom.character({ head: { from: "loaf", width: 1.1 }, eyes: { size: 1.2 } });
 custom.load(custom.state);
+// The state's head is always a name. What a custom head changes is beside it.
+export const design: HeadName = custom.state.head;
+custom.load({ head: "loaf", headShape: { width: 1.2, height: 1, roundness: 0.5 } });
+export const width: number | undefined = custom.state.headShape?.width;
 // @ts-expect-error A custom head starts from a designed one.
 createVisi({ head: { width: 1.2 }, body: "slight" });
 // @ts-expect-error The eyes have no part with this name.

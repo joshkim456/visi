@@ -93,7 +93,7 @@ const still = (options, feeling, activity = "idle", view = {}) => {
   check("a custom head with no numbers is the designed head, on all 56 pairs", PAIRS.every(({ head, body }) => same(still({ head, body }), still({ head: { from: head }, body }))));
   check("a figure takes a custom head in place of its own", same(still({ figure: "keeper", head: { from: "drop", width: 1.2 } }), still({ head: { from: "drop", width: 1.2 }, body: "mountain" })));
   const state = createVisi({ figure: "visitor" }).state;
-  check("a named head stays a name in the state, with the eyes and expressiveness at their defaults", state.head === "capsule" && same(state.eyes, { size: 1, spacing: 1, colour: "#ffffff" }) && state.expressiveness === 1);
+  check("a designed head has no shape of its own in the state, and the eyes and expressiveness are at their defaults", state.head === "capsule" && state.headShape === null && same(state.eyes, { size: 1, spacing: 1, colour: "#ffffff" }) && state.expressiveness === 1);
   const wide = still({ head: { from: "capsule", width: 1.2, height: 0.9 }, body: "slight" });
   const plain = still({ figure: "visitor" });
   check("width and height multiply the head's own", fixed(wide.uHead[0] / plain.uHead[0]) === 1.2 && fixed(wide.uHead[1] / plain.uHead[1]) === 0.9);
@@ -104,30 +104,36 @@ const still = (options, feeling, activity = "idle", view = {}) => {
 // The calls.
 {
   const options = { head: { from: "capsule", width: 1.2, height: 0.9, roundness: 0.7 }, body: "slight", eyes: { size: 1.1, spacing: 0.9, colour: "#2b1a26" }, expressiveness: 0.6 };
+  const { from: design, ...shape } = options.head;
   const visi = createVisi(options);
-  check("the state holds the custom character as it was given", same(visi.state.head, options.head) && same(visi.state.eyes, options.eyes) && visi.state.expressiveness === 0.6);
+  check("the state holds the name and the shape of a custom head apart", visi.state.head === design && same(visi.state.headShape, shape) && same(visi.state.eyes, options.eyes) && visi.state.expressiveness === 0.6);
   const saved = JSON.parse(JSON.stringify(visi.state));
   const other = createVisi({ figure: "warden" });
   other.load(saved);
   check("a state sent as JSON restores the custom character", same(other.state, visi.state));
+  other.load({ head: "dome", headShape: { width: 1.3 } });
+  check("a head's name and a shape load together", other.state.head === "dome" && same(other.state.headShape, { width: 1.3, height: 1, roundness: 0.5 }));
+  other.load({ figure: "warden" });
+  check("a head's name alone loads the designed head", other.state.head === "dome" && other.state.headShape === null);
   const plain = createVisi({ figure: "warden" });
   visi.load(plain.state);
   check("a state with a designed character takes the custom one away", same(visi.state, plain.state));
   const older = { ...plain.state };
+  delete older.headShape;
   delete older.eyes;
   delete older.expressiveness;
   check("a state saved without eyes and expressiveness still loads", thrown(() => visi.load(older)) === null);
   visi.character({ head: { from: "loaf", height: 1.3 }, eyes: { size: 1.4 } });
-  check("character() takes a custom head and eyes, and fills in the parts left out", same(visi.state.head, { from: "loaf", width: 1, height: 1.3, roundness: 0.5 }) && same(visi.state.eyes, { ...OWN_EYES, size: 1.4 }) && visi.state.body === "square");
+  check("character() takes a custom head and eyes, and fills in the parts left out", visi.state.head === "loaf" && same(visi.state.headShape, { width: 1, height: 1.3, roundness: 0.5 }) && same(visi.state.eyes, { ...OWN_EYES, size: 1.4 }) && visi.state.body === "square");
   visi.character({ body: "column" });
-  check("character() keeps the head and eyes it is not given", visi.state.head.from === "loaf" && visi.state.eyes.size === 1.4 && visi.state.body === "column");
+  check("character() keeps the head and eyes it is not given", visi.state.head === "loaf" && visi.state.headShape.height === 1.3 && visi.state.eyes.size === 1.4 && visi.state.body === "column");
   visi.character({ head: "dome", eyes: {} });
-  check("an empty eyes object gives back the head's own eyes", visi.state.head === "dome" && same(visi.state.eyes, OWN_EYES));
+  check("an empty eyes object gives back the head's own eyes", visi.state.head === "dome" && visi.state.headShape === null && same(visi.state.eyes, OWN_EYES));
   const given = { from: "big", width: 1.1 };
   const presets = createVisi({ figure: "visitor", presets: { mask: { head: given, eyes: { colour: "#000" }, expressiveness: 0.2 } } });
   presets.load("mask");
   given.width = 1.3;
-  check("a preset sets a custom head, eyes and expressiveness, and the state keeps its own copy", presets.state.head.width === 1.1 && presets.state.eyes.colour === "#000" && presets.state.expressiveness === 0.2);
+  check("a preset sets a custom head, eyes and expressiveness, and the state keeps its own copy", presets.state.headShape.width === 1.1 && presets.state.eyes.colour === "#000" && presets.state.expressiveness === 0.2);
 
   const bad = [
     ["head.from left out", () => createVisi({ head: { width: 1.2 }, body: "slight" }), "head.from is undefined"],
@@ -135,6 +141,8 @@ const still = (options, feeling, activity = "idle", view = {}) => {
     ["an unknown part of a head", () => createVisi({ head: { from: "big", depth: 2 }, body: "slight" }), 'head has no part named "depth"'],
     ["a width that is a string", () => visi.character({ head: { from: "big", width: "wide" } }), 'head.width is "wide"'],
     ["a roundness that is NaN", () => visi.load({ head: { from: "big", roundness: NaN } }), "in load(), head.roundness is NaN"],
+    ["a wrong shape in a state", () => visi.load({ ...visi.state, headShape: { width: "wide" } }), "in load(), headShape.width is \"wide\""],
+    ["a shape beside a head that has its own", () => visi.load({ head: { from: "big" }, headShape: { width: 1.2 } }), "in load(), headShape needs head to be a name"],
     ["eyes that are a string", () => createVisi({ figure: "flame", eyes: "big" }), 'eyes is "big"'],
     ["an unknown part of the eyes", () => createVisi({ figure: "flame", eyes: { color: "#000" } }), 'eyes has no part named "color"'],
     ["a colour by name", () => createVisi({ figure: "flame", eyes: { colour: "black" } }), 'eyes.colour is "black"'],
@@ -145,15 +153,15 @@ const still = (options, feeling, activity = "idle", view = {}) => {
   for (const [name, run, expected] of bad) check(`it throws for ${name}`, (thrown(run) ?? "").includes(expected), thrown(run) ?? "nothing was thrown");
   check("a refused call changes nothing", visi.state === before);
   const far = createVisi({ head: { from: "small", width: 9, height: -1, roundness: 7 }, body: "slight", eyes: { size: 9, spacing: 0 }, expressiveness: 4 }).state;
-  check("a number past either end is brought back to it", same(far.head, { from: "small", width: 1.4, height: 0.7, roundness: 1 }) && far.eyes.size === 1.6 && far.eyes.spacing === 0.6 && far.expressiveness === 1);
-  const wide = createVisi({ head: { from: "loaf", width: 1.4 }, body: "slight" }).state.head;
-  check("a head too wide for its height is made taller", fixed(wide.height) === 1.12 && fixed(createVisi({ head: { from: "loaf", height: 0.1 }, body: "slight" }).state.head.height) === 0.8, `loaf at width 1.4 is ${fixed(wide.height)} of its height`);
-  check("capsule stops at 1.26 of its height, and every other head reaches 1.4", HEAD_NAMES.every((from) => fixed(createVisi({ head: { from, height: 2 }, body: "slight" }).state.head.height, 2) === (from === "capsule" ? 1.26 : 1.4)));
+  check("a number past either end is brought back to it", same(far.headShape, { width: 1.4, height: 0.7, roundness: 1 }) && far.eyes.size === 1.6 && far.eyes.spacing === 0.6 && far.expressiveness === 1);
+  const wide = createVisi({ head: { from: "loaf", width: 1.4 }, body: "slight" }).state.headShape;
+  check("a head too wide for its height is made taller", fixed(wide.height) === 1.12 && fixed(createVisi({ head: { from: "loaf", height: 0.1 }, body: "slight" }).state.headShape.height) === 0.8, `loaf at width 1.4 is ${fixed(wide.height)} of its height`);
+  check("capsule stops at 1.26 of its height, and every other head reaches 1.4", HEAD_NAMES.every((from) => fixed(createVisi({ head: { from, height: 2 }, body: "slight" }).state.headShape.height, 2) === (from === "capsule" ? 1.26 : 1.4)));
 }
 
 // The limits, at every corner of the ranges.
 {
-  const heads = HEAD_NAMES.flatMap((from) => HEAD_RANGE.width.flatMap((width) => HEAD_RANGE.height.flatMap((height) => [0, 0.5, 1].map((roundness) => createVisi({ head: { from, width, height, roundness }, body: "slight" }).state.head))));
+  const heads = HEAD_NAMES.flatMap((from) => HEAD_RANGE.width.flatMap((width) => HEAD_RANGE.height.flatMap((height) => [0, 0.5, 1].map((roundness) => ({ from, ...createVisi({ head: { from, width, height, roundness }, body: "slight" }).state.headShape })))));
   const eyes = EYE_RANGE.size.flatMap((size) => EYE_RANGE.spacing.map((spacing) => ({ size, spacing, colour: "#ffffff" })));
   const builds = heads.flatMap((head) => eyes.map((set) => ({ head, eyes: set })));
 

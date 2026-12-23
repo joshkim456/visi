@@ -11,7 +11,7 @@ import { createProgram } from "./gl.ts";
 import { melting, newMelt } from "./melt.ts";
 import { feelingAt, feelingsFor } from "./pad.ts";
 import { HEAD_LIFT, eyeHeadroom, eyeRoom, figureFor, mixFigures, tableFor, type Build, type Figure } from "./parts/figure.ts";
-import { HEADS, SAMPLES, designOf } from "./parts/heads.ts";
+import { HEADS, SAMPLES } from "./parts/heads.ts";
 import { approach, blinkNow, blinking, newBlinker, newMind, seenFrom, think, towards, unitPx } from "./attention.ts";
 import { PATCH_COUNT, RAMP_STOPS } from "./shader/colour-glsl.ts";
 import { BLOBS, newSprouts, sprouting, sproutsOut } from "./sprouts.ts";
@@ -40,7 +40,11 @@ export type Mounted = {
 const samePoint = (a: Pad, b: Pad) => a.pleasure === b.pleasure && a.arousal === b.arousal && a.dominance === b.dominance;
 /** Whether two parts are the same. A state read back from JSON holds a new object for the same custom head or eyes. */
 const samePart = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
-const sameBuild = (a: Build, b: Build) => samePart(a.head, b.head) && a.body === b.body && samePart(a.eyes, b.eyes);
+/** The parts of a state its figure is built from. */
+type Cast = Pick<VisiState, "head" | "headShape" | "body" | "eyes">;
+const castOf = ({ head, headShape, body, eyes }: Cast): Cast => ({ head, headShape, body, eyes });
+const sameCast = (a: Cast, b: Cast) => a.head === b.head && samePart(a.headShape, b.headShape) && a.body === b.body && samePart(a.eyes, b.eyes);
+const buildOf = ({ head, headShape, body, eyes }: Cast): Build => ({ head: headShape ? { from: head, ...headShape } : head, body, eyes });
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
@@ -120,9 +124,9 @@ export function mount(canvas: HTMLCanvasElement, visi: { readonly state: VisiSta
   made?.live.asked.add(onAsked);
 
   // The figure. A change of head or body eases from the figure as drawn to the new one.
-  let pair: Build = { head: visi.state.head, body: visi.state.body, eyes: visi.state.eyes };
-  let feelings = feelingsFor(shown, HEADS[designOf(pair.head)].feelings);
-  let figure: Figure = figureFor(pair);
+  let cast = castOf(visi.state);
+  let feelings = feelingsFor(shown, HEADS[cast.head].feelings);
+  let figure: Figure = figureFor(buildOf(cast));
   let from = figure;
   let to = figure;
   let morph = 1;
@@ -211,12 +215,12 @@ export function mount(canvas: HTMLCanvasElement, visi: { readonly state: VisiSta
     }
 
     // The head and body. A new pair starts from whatever is drawn at this moment.
-    if (!sameBuild(state, pair)) {
-      pair = { head: state.head, body: state.body, eyes: state.eyes };
+    if (!sameCast(state, cast)) {
+      cast = castOf(state);
       from = figure;
-      to = figureFor(pair);
+      to = figureFor(buildOf(cast));
       morph = 0;
-      feelings = feelingsFor(shown, HEADS[designOf(pair.head)].feelings);
+      feelings = feelingsFor(shown, HEADS[cast.head].feelings);
       feelingAt(point, wanted, feelings);
     }
     if (morph < 1) {

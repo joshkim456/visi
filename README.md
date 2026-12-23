@@ -321,6 +321,7 @@ You can still set any feeling or activity after loading a preset. Save `visi.sta
 ```json
 {
   "head": "capsule",
+  "headShape": null,
   "body": "slight",
   "eyes": { "size": 1, "spacing": 1, "colour": "#ffffff" },
   "restingMood": { "pleasure": 0, "arousal": 0, "dominance": 0 },
@@ -332,7 +333,7 @@ You can still set any feeling or activity after loading a preset. Save `visi.sta
 }
 ```
 
-`head` is a name for one of the eight heads. For a custom head it is an object with `from`, `width`, `height` and `roundness`.
+`head` is always the name of one of the eight heads. For a custom head it is the name given as `from`, and `headShape` holds `width`, `height` and `roundness`. Otherwise `headShape` is `null`. To copy a custom character, load the whole state, or load `head` and `headShape` together.
 
 `feeling` is `null` while the avatar is in its resting mood. Otherwise it is a point with one extra field, `until`. `until` is a Unix timestamp in milliseconds for when the feeling ends, or `null` if the feeling has no end.
 
@@ -512,7 +513,8 @@ Without `side`, each sideways movement goes the opposite way from the previous o
 
 | Field | Description |
 |---|---|
-| `head` | The name of the head, or an object for a custom head |
+| `head` | The name of the head, or of the head a custom one starts from |
+| `headShape` | The width, height and roundness of a custom head, or `null` |
 | `body` | The name of the body |
 | `eyes` | The size, spacing and colour of the eyes |
 | `restingMood` | The resting mood, as a point |

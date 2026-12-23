@@ -134,8 +134,10 @@ export type HeadName = keyof typeof SPECS;
 export const HEAD_NAMES = Object.keys(SPECS) as HeadName[];
 export const HEADS = Object.fromEntries(HEAD_NAMES.map((name) => [name, head(SPECS[name])])) as Record<HeadName, Head>;
 
-/** A head made from a designed one. `width` and `height` multiply its own. `roundness` is 0 squared off, 0.5 as drawn and 1 an oval. */
-export type CustomHead = { from: HeadName; width: number; height: number; roundness: number };
+/** What is changed about a designed head's shape. `width` and `height` multiply its own. `roundness` is 0 squared off, 0.5 as drawn and 1 an oval. */
+export type HeadShape = { width: number; height: number; roundness: number };
+/** A head made from a designed one. */
+export type CustomHead = { from: HeadName } & HeadShape;
 
 /** What is changed about a head's own eyes. `size` and `spacing` multiply them. `colour` is a hex colour. */
 export type EyeSettings = { size: number; spacing: number; colour: string };
