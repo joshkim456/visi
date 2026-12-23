@@ -147,7 +147,7 @@ export const EYE_RANGE = { size: [0.6, 1.6], spacing: [0.6, 1.5] } as const;
 /** The least and most of each number of a custom head. */
 export const HEAD_RANGE = { width: [0.7, 1.4], height: [0.7, 1.4], roundness: [0, 1] } as const;
 /** The tallest half height a custom head may have, in units. A taller one reaches the top of the canvas when startled. */
-const TALLEST = 0.22;
+const TALLEST = 0.24;
 
 /** The most a head's height may be multiplied by. */
 export const heightMost = (from: HeadName) => Math.min(HEAD_RANGE.height[1], TALLEST / SPECS[from].half);

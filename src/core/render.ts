@@ -10,7 +10,7 @@ import { faceFrame } from "./framing.ts";
 import { createProgram } from "./gl.ts";
 import { melting, newMelt } from "./melt.ts";
 import { feelingAt, feelingsFor } from "./pad.ts";
-import { eyeHeadroom, eyeRoom, figureFor, mixFigures, tableFor, type Build, type Figure } from "./parts/figure.ts";
+import { HEAD_LIFT, eyeHeadroom, eyeRoom, figureFor, mixFigures, tableFor, type Build, type Figure } from "./parts/figure.ts";
 import { HEADS, SAMPLES, designOf } from "./parts/heads.ts";
 import { blinkNow, blinking, newBlinker, newMind, seenFrom, think, towards, unitPx } from "./attention.ts";
 import { PATCH_COUNT, RAMP_STOPS } from "./shader/colour-glsl.ts";
@@ -377,6 +377,7 @@ export function mount(canvas: HTMLCanvasElement, visi: { readonly state: VisiSta
     program.set("uFace", face ? 1 : 0);
     program.set("uUnit", (framing?.unit ?? unitPx(size)) * dpr);
     program.set("uLift", framing?.lift ?? figure.lift);
+    program.set("uRaise", HEAD_LIFT - figure.lift);
     program.setList("uBlob", 4, blobEnds);
     program.setList("uBlobFat", 2, blobFat);
     // Strokes that are running go soft and run together.

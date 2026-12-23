@@ -177,13 +177,13 @@ export type Build = { head: HeadName | CustomHead; body: BodyName; eyes?: EyeSet
 /** The furthest out an eye may sit, as the sine of its angle round the head. The head still turns 20 degrees with its eyes there. */
 const EYE_OUT = 0.68;
 /** The tallest an eye at rest may reach from the head's middle, as a share of the half height. */
-const EYE_HIGH = 0.7;
-/** The tallest a feeling may make the eyes of a custom head, as `eyeHigh` counts it. */
-const EYE_HIGHEST = 0.85;
+const EYE_HIGH = 0.5;
+/** The tallest a feeling may make the eyes of a custom head, as `eyeHigh` counts it. A flat head curves away sooner above its eyes and has less room. */
+const eyeHighest = (head: Head) => 0.35 + 0.7 * Math.min(0.72, head.half / head.wide);
 /** The clear skin outside an eye, as a share of the face's half-width there. */
 const EYE_EDGE = 0.08;
 /** The least an eye's middle may be from the middle line, in half-widths of the eye. A feeling has room to grow it. */
-const EYE_APART = 1.25;
+const EYE_APART = 1.4;
 
 /** Shrinks the eyes and moves them in or out until they are on the face and apart. The designed heads' own eyes are inside every limit. */
 export function fittedEyes(figure: Pick<Figure, "head" | "half">, eyes: Eyes): Eyes {
@@ -236,7 +236,7 @@ export function figureFor(pair: Build): Figure {
     body: Float32Array.from(neck < body.neck ? withNeck(body.widths, neck) : body.widths),
     turn: TURN_RANGE,
     lift: HEAD_LIFT - Math.max(0, crownReach(head) - CROWN_MOST),
-    eyeHigh: head === HEADS[designOf(pair.head)] && size === 1 && spacing === 1 ? 2 : EYE_HIGHEST,
+    eyeHigh: head === HEADS[designOf(pair.head)] && size === 1 && spacing === 1 ? 2 : eyeHighest(head),
     pulls: pullsFor(widths, head.half, head.wide),
   };
   // Where the eye sits round the head's front, as an angle from straight ahead.

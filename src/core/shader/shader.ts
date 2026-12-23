@@ -32,6 +32,7 @@ uniform vec2 uBallEye;   // the eyes on the ball: how much smaller they are, and
 uniform vec2 uShow;      // how strongly the fine spikes pale what they stand on: on the figure, on the ball
 uniform float uUnit;     // pixels in one figure unit
 uniform float uLift;     // head centre above the window centre, in units
+uniform float uRaise;    // how much sooner the bust fades out, in units. A figure that sits lower fades sooner by as much
 uniform float uFace;     // 0 for the bust, 1 for the face alone
 uniform vec3 uTurn;      // yaw, pitch, roll in radians
 uniform vec2 uOpen;      // left and right eye, 0 dash to 1 open
@@ -294,7 +295,7 @@ vec4 bodyLayer(vec2 p, vec3 headAt, vec3 pivot, float soft, float needles, float
   // The soft edge lies inside the outline, so the figure fades out by the line.
   float bodyAlpha = 1.0 - smoothstep(-soft, soft * 0.25, bd);
   // The bust fades out at the bottom. The fade goes as the rim comes up through it, and the rim is its bottom edge from then on.
-  float fade = smoothstep(top - 0.45, top - 0.23, p.y);
+  float fade = smoothstep(top - 0.45 + uRaise, top - 0.23 + uRaise, p.y);
   bodyAlpha *= mix(fade, 1.0, 1.0 - smoothstep(reach0 - 0.32, reach0 - 0.08, mix(reach0, 0.0, rise))) * (1.0 - smoothstep(0.85, 1.0, rise));
   // The body's colours are pushed along the way the feeling flows and round its middle.
   {
