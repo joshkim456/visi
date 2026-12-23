@@ -7,7 +7,7 @@ const { mount } = await import(new URL("render.ts", dir));
 const { FEELING_NAMES } = await import(new URL("feelings.ts", dir));
 const { HEAD_NAMES, HEAD_RANGE, EYE_RANGE, OWN_EYES, headFor } = await import(new URL("parts/heads.ts", dir));
 const { BODIES, BODY_NAMES } = await import(new URL("parts/bodies.ts", dir));
-const { PAIRS, figureFor, headWidthAt, roomOf } = await import(new URL("parts/figure.ts", dir));
+const { PAIRS, faceLean, figureFor, headWidthAt, roomOf } = await import(new URL("parts/figure.ts", dir));
 
 let failed = 0;
 const check = (what, ok, detail = "") => {
@@ -65,7 +65,7 @@ function shown(visi, options = {}) {
   const chance = Math.random;
   Math.random = () => 0.5;
   const view = mount(canvas, visi, options);
-  // Each view keeps its own next frame, so two can be drawn in turn.
+  // Each view keeps its own next frame.
   let frame = nextFrame;
   let index = 0;
   return {
@@ -146,6 +146,8 @@ const still = (options, feeling, activity = "idle", view = {}) => {
   check("a refused call changes nothing", visi.state === before);
   const far = createVisi({ head: { from: "small", width: 9, height: -1, roundness: 7 }, body: "slight", eyes: { size: 9, spacing: 0 }, expressiveness: 4 }).state;
   check("a number past either end is brought back to it", same(far.head, { from: "small", width: 1.4, height: 0.7, roundness: 1 }) && far.eyes.size === 1.6 && far.eyes.spacing === 0.6 && far.expressiveness === 1);
+  const wide = createVisi({ head: { from: "loaf", width: 1.4 }, body: "slight" }).state.head;
+  check("a head too wide for its height is made taller", fixed(wide.height) === 1.12 && fixed(createVisi({ head: { from: "loaf", height: 0.1 }, body: "slight" }).state.head.height) === 0.8, `loaf at width 1.4 is ${fixed(wide.height)} of its height`);
   check("capsule stops at 1.26 of its height, and every other head reaches 1.4", HEAD_NAMES.every((from) => fixed(createVisi({ head: { from, height: 2 }, body: "slight" }).state.head.height, 2) === (from === "capsule" ? 1.26 : 1.4)));
 }
 
@@ -163,6 +165,7 @@ const still = (options, feeling, activity = "idle", view = {}) => {
   let edge = Infinity;
   let gap = Infinity;
   let crown = 0;
+  let lean = 0;
   let side = 0;
   let wrong = 0;
   for (const build of builds) {
@@ -181,7 +184,9 @@ const still = (options, feeling, activity = "idle", view = {}) => {
         const reach = halfWide * size * formWide * (1 + uneven);
         gap = Math.min(gap, x - 0.5 * halfWide * size * formWide * (2 + 0.6 * uneven));
         edge = Math.min(edge, headWidthAt(figure, y) - x - Math.abs(u.uGaze[0]) - reach);
-        crown = Math.max(crown, (Math.abs(y) + Math.abs(u.uGaze[1]) + halfTall * size * formTall * (1 + uneven)) / u.uHead[1]);
+        const tall = Math.abs(u.uGaze[1]) + halfTall * size * formTall * (1 + uneven);
+        crown = Math.max(crown, (Math.abs(y) + tall) / u.uHead[1]);
+        lean = Math.max(lean, faceLean(figure, x, y + tall), -faceLean(figure, x, y - tall));
         const [wide, half, pivot] = u.uHead;
         const root = u.uBody[0] - 0.13;
         const top = u.uLift[0] + root + (u.uReach[1] + pivot + (half - pivot) * u.uTall[0] - root) * u.uZoom[0];
@@ -191,6 +196,7 @@ const still = (options, feeling, activity = "idle", view = {}) => {
   }
   check(`${builds.length} characters at the corners, in every feeling and three activities, give the shader only numbers`, wrong === 0);
   check("the eyes stay on the face", edge > 0 && crown < 0.86, `${fixed(edge, 4)} units inside the edge at least, ${fixed(crown, 2)} of the half height at most`);
+  check("the eyes stay off the parts of the face that lean far back", lean < 56, `${fixed(lean, 1)} degrees at most`);
   check("the eyes stay apart", gap > 0, `${fixed(gap, 4)} units from the middle line at least`);
   check("the head still turns 20 degrees to each side", turn > 20 - 0.2, fixed(turn, 1));
   check("the head stays on the canvas", side < 1, `${fixed(side, 2)} of the way to the edge at most`);

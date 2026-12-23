@@ -152,6 +152,11 @@ const TALLEST = 0.24;
 /** The most a head's height may be multiplied by. */
 export const heightMost = (from: HeadName) => Math.min(HEAD_RANGE.height[1], TALLEST / SPECS[from].half);
 
+/** The flattest a custom head may be, as its height over its width. The front of a flatter one has no room for eyes. */
+const FLATTEST = 0.4;
+/** The least a head's height may be multiplied by, with its width multiplied by `width`. */
+export const heightLeast = (from: HeadName, width: number) => Math.max(HEAD_RANGE.height[0], (FLATTEST * SPECS[from].wide * width) / SPECS[from].half);
+
 /** The designed head a head is, or is made from. */
 export const designOf = (head: HeadName | CustomHead): HeadName => (typeof head === "string" ? head : head.from);
 

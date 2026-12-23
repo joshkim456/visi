@@ -1,7 +1,7 @@
 // Reads a custom head and custom eyes as an app gives it. A wrong kind of value throws and the error names the option.
 // A number past either end of its range is brought back to it. No React, no DOM.
 import { rgbFrom, shown } from "../colours.ts";
-import { HEAD_NAMES, HEAD_RANGE, EYE_RANGE, OWN_EYES, heightMost, type CustomHead, type EyeSettings, type HeadName } from "./heads.ts";
+import { HEAD_NAMES, HEAD_RANGE, EYE_RANGE, OWN_EYES, heightLeast, heightMost, type CustomHead, type EyeSettings, type HeadName } from "./heads.ts";
 
 /** Makes the error for a problem. It says where the value was given. */
 type Wrong = (problem: string) => Error;
@@ -10,7 +10,7 @@ type Wrong = (problem: string) => Error;
 export type HeadOptions = {
   /** The designed head it starts from. */
   from: HeadName;
-  /** Its width and height, as multiples of the designed head's. Each is 0.7 to 1.4. Tall heads stop below 1.4 in height. */
+  /** Its width and height, as multiples of the designed head's. Each is 0.7 to 1.4. A tall head stops below 1.4 in height, and a wide flat one above 0.7. */
   width?: number;
   height?: number;
   /** How round its outline is: 0 squared off, 0.5 the designed head's own curve, 1 an oval. */
@@ -45,10 +45,12 @@ export function customHead(given: unknown, wrong: Wrong): CustomHead {
   const { from, width, height, roundness } = partsOf(given, "head", ["from", "width", "height", "roundness"], wrong);
   if (!(HEAD_NAMES as readonly unknown[]).includes(from)) throw wrong(`head.from is ${shown(from)}. It must be one of ${HEAD_NAMES.join(", ")}`);
   const design = from as HeadName;
+  const wide = numberIn(width, "head.width", HEAD_RANGE.width, 1, wrong);
   return {
     from: design,
-    width: numberIn(width, "head.width", HEAD_RANGE.width, 1, wrong),
-    height: numberIn(height, "head.height", [HEAD_RANGE.height[0], heightMost(design)], 1, wrong),
+    width: wide,
+    // A height left out is raised as well when the head is too wide for it.
+    height: numberIn(height ?? 1, "head.height", [heightLeast(design, wide), heightMost(design)], 1, wrong),
     roundness: numberIn(roundness, "head.roundness", HEAD_RANGE.roundness, 0.5, wrong),
   };
 }

@@ -264,7 +264,7 @@ visi.character({ eyes: {} }) // the head's own eyes again
 |---|---|---|---|
 | `from` | The name of the head it starts from | A name in `HEAD_NAMES` | Required |
 | `width` | Multiplies the head's width | 0.7 to 1.4 | 1 |
-| `height` | Multiplies the head's height. `capsule` stops at 1.26. | 0.7 to 1.4 | 1 |
+| `height` | Multiplies the head's height. `capsule` stops at 1.26. A head stays at least 0.4 times as tall as it is wide. | 0.7 to 1.4 | 1 |
 | `roundness` | 0 is squared off, 0.5 is the head's own curve and 1 is an oval | 0 to 1 | 0.5 |
 
 `eyes` changes the eyes of any head, custom or not.

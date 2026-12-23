@@ -119,8 +119,8 @@ export type Figure = {
   turn: number;
   /** How far above the window's middle the head's middle sits, in units. A tall custom head sits lower. */
   lift: number;
-  /** The furthest the eyes may reach from the head's middle, as a share of its half height. A designed head's eyes are never held by it. */
-  eyeHigh: number;
+  /** The tallest half height an eye may be drawn at, in units. A designed head's own eyes are never held by it. */
+  eyeMost: number;
   /** 1 on a custom head, whose slices widen as the body arrives in it. 0 on a designed head, whose whole surface swells. */
   widens: number;
   /**
@@ -178,26 +178,46 @@ export type Build = { head: HeadName | CustomHead; body: BodyName; eyes?: EyeSet
 
 /** The furthest out an eye may sit, as the sine of its angle round the head. The head still turns 20 degrees with its eyes there. */
 const EYE_OUT = 0.68;
-/** The tallest a feeling may make the eyes of a custom head, as `eyeHigh` counts it. A flat head curves away sooner above its eyes and has less room. */
-const eyeHighest = (head: Pick<Head, "half" | "wide">) => 0.35 + 0.7 * Math.min(0.72, head.half / head.wide);
-/** The share of that an eye may take at rest. The feelings have what is left. */
+/** The steepest the face may lean away from the viewer at the top or bottom of an eye, in degrees. A head tipped back carries a steeper part over the crown. */
+const EYE_STEEP = 55;
+/** The highest and lowest an eye may reach from the head's middle, as a share of the half height. */
+const EYE_HIGH = 0.85;
+/** The share of the room above and below it that an eye may take at rest. The feelings have what is left. */
 const EYE_REST = 0.75;
 /** The clear skin outside an eye, as a share of the face's half-width there. */
 const EYE_EDGE = 0.08;
 /** The least an eye's middle may be from the middle line, in half-widths of the eye. A feeling has room to grow it. */
 const EYE_APART = 1.4;
 
+type Face = Pick<Figure, "head" | "half" | "depth">;
+
+/** How far the face leans away from the viewer at a point on its front, in degrees. Above 0 it leans back towards the crown. */
+export function faceLean(face: Face, x: number, y: number): number {
+  const step = 0.01 * face.half;
+  const front = (at: number) => face.depth * Math.sqrt(Math.max(0, headWidthAt(face, at) ** 2 - x * x));
+  return (Math.atan((front(y - step) - front(y + step)) / (2 * step)) * 180) / Math.PI;
+}
+
+/** The furthest an eye at a point may reach up and down from its middle, in units. */
+function roomRound(face: Face, x: number, y: number): number {
+  const step = 0.01 * face.half;
+  const clear = (room: number) => Math.abs(y) + room < EYE_HIGH * face.half && faceLean(face, x, y + room) < EYE_STEEP && faceLean(face, x, y - room) > -EYE_STEEP;
+  let room = 0;
+  while (clear(room + step)) room += step;
+  return room;
+}
+
 /** Shrinks the eyes and moves them in or out until they are on the face and apart. The designed heads' own eyes are inside every limit. */
-export function fittedEyes(figure: Pick<Figure, "head" | "half" | "wide">, eyes: Eyes): Eyes {
-  const tall = Math.min(1, (EYE_REST * eyeHighest(figure) * figure.half - Math.abs(eyes.y)) / eyes.halfTall);
-  let face = Infinity;
-  for (const at of [-1, 0, 1]) face = Math.min(face, headWidthAt(figure, eyes.y + at * tall * eyes.halfTall));
-  const edge = (1 - EYE_EDGE) * face;
+export function fittedEyes(face: Face, eyes: Eyes): Eyes {
+  const out = EYE_OUT * headWidthAt(face, eyes.y);
+  const tall = Math.min(1, (EYE_REST * roomRound(face, Math.min(eyes.x, out), eyes.y)) / eyes.halfTall);
+  let width = Infinity;
+  for (const at of [-1, 0, 1]) width = Math.min(width, headWidthAt(face, eyes.y + at * tall * eyes.halfTall));
+  const edge = (1 - EYE_EDGE) * width;
   // An eye this wide fits between the middle line and the edge.
   const size = Math.min(tall, edge / ((1 + EYE_APART) * eyes.halfWide));
   const halfWide = eyes.halfWide * size;
-  const most = Math.min(edge - halfWide, EYE_OUT * headWidthAt(figure, eyes.y));
-  return { ...eyes, x: Math.min(most, Math.max(EYE_APART * halfWide, eyes.x)), halfWide, halfTall: eyes.halfTall * size };
+  return { ...eyes, x: Math.min(edge - halfWide, out, Math.max(EYE_APART * halfWide, eyes.x)), halfWide, halfTall: eyes.halfTall * size };
 }
 
 /** How light a colour of the eyes is when they start to glow, and when they glow in full, 0 to 1. */
@@ -220,13 +240,16 @@ export function figureFor(pair: Build): Figure {
   // The body's top stays below the point the head turns about, where the neck ends.
   const top = Math.min(-head.half + (named ? FIGURES[named].sink : TUCK), head.pivot);
   const widths = Float32Array.from(head.widths);
+  const face = { head: widths, half: head.half, depth: head.depth };
+  const fitted = fittedEyes(face, eyes);
+  const designed = head === HEADS[designOf(pair.head)];
   const figure: Figure = {
     wide: head.wide,
     half: head.half,
     pivot: head.pivot,
     depth: head.depth,
     drift: head.drift,
-    eyes: fittedEyes({ head: widths, half: head.half, wide: head.wide }, eyes),
+    eyes: fitted,
     eyeColour,
     shine: smooth(...SHINE, 0.299 * eyeColour[0] + 0.587 * eyeColour[1] + 0.114 * eyeColour[2]),
     top,
@@ -238,8 +261,8 @@ export function figureFor(pair: Build): Figure {
     body: Float32Array.from(neck < body.neck ? withNeck(body.widths, neck) : body.widths),
     turn: TURN_RANGE,
     lift: HEAD_LIFT - Math.max(0, crownReach(head) - CROWN_MOST),
-    widens: head === HEADS[designOf(pair.head)] ? 0 : 1,
-    eyeHigh: head === HEADS[designOf(pair.head)] && size === 1 && spacing === 1 ? 2 : eyeHighest(head),
+    widens: designed ? 0 : 1,
+    eyeMost: designed && size === 1 && spacing === 1 ? 2 : roomRound(face, fitted.x, fitted.y),
     pulls: pullsFor(widths, head.half, head.wide),
   };
   // Where the eye sits round the head's front, as an angle from straight ahead.
@@ -272,7 +295,7 @@ export function mixFigures(a: Figure, b: Figure, t: number): Figure {
     turn: mix(a.turn, b.turn, t),
     lift: mix(a.lift, b.lift, t),
     widens: mix(a.widens, b.widens, t),
-    eyeHigh: mix(a.eyeHigh, b.eyeHigh, t),
+    eyeMost: mix(a.eyeMost, b.eyeMost, t),
     pulls: row(a.pulls, b.pulls),
   };
 }
@@ -313,7 +336,7 @@ export function eyeRoom(figure: Figure, gaze: number): number {
 
 /** The tallest the eyes may be drawn, as a share of their resting height, with the eyes slid `gaze` units up or down. */
 export function eyeHeadroom(figure: Figure, gaze: number): number {
-  return Math.max(0.3, (figure.eyeHigh * figure.half - Math.abs(figure.eyes.y) - gaze) / figure.eyes.halfTall);
+  return Math.max(0.3, (figure.eyeMost - gaze) / figure.eyes.halfTall);
 }
 
 /** What the shader reads: one texture of three rows, and what a stored 1 stands for in the head rows and in the body row. */
