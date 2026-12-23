@@ -61,6 +61,16 @@ function widthsFor(shape: Shape): number[] {
   return out;
 }
 
+/** How square a curve is at roundness 0, as the share of an oval's roundness it keeps. */
+const SQUARED = 0.35;
+
+/** One of a head's two curves at another roundness: 0 squared off, 0.5 as drawn, 1 an oval. */
+function rounded(curve: number, roundness: number): number {
+  const drawn = 2 / curve;
+  const share = roundness < 0.5 ? SQUARED + (drawn - SQUARED) * 2 * roundness : drawn + (1 - drawn) * (2 * roundness - 1);
+  return 2 / share;
+}
+
 /** How much squarer the jaw's curve is at its fullest. */
 const FULL_JAW = 1.1;
 
@@ -123,3 +133,35 @@ const SPECS = {
 export type HeadName = keyof typeof SPECS;
 export const HEAD_NAMES = Object.keys(SPECS) as HeadName[];
 export const HEADS = Object.fromEntries(HEAD_NAMES.map((name) => [name, head(SPECS[name])])) as Record<HeadName, Head>;
+
+/** A head made from a designed one. `width` and `height` multiply its own. `roundness` is 0 squared off, 0.5 as drawn and 1 an oval. */
+export type CustomHead = { from: HeadName; width: number; height: number; roundness: number };
+
+/** The least and most of each number of a custom head. */
+export const HEAD_RANGE = { width: [0.7, 1.4], height: [0.7, 1.4], roundness: [0, 1] } as const;
+/** The tallest half height a custom head may have, in units. A taller one reaches the top of the canvas when startled. */
+const TALLEST = 0.22;
+
+/** The most a head's height may be multiplied by. */
+export const heightMost = (from: HeadName) => Math.min(HEAD_RANGE.height[1], TALLEST / SPECS[from].half);
+
+/** The designed head a head is, or is made from. */
+export const designOf = (head: HeadName | CustomHead): HeadName => (typeof head === "string" ? head : head.from);
+
+/** A head by name, or a custom one built the way the designed ones are. Its eyes and its turning point move with its size. */
+export function headFor(asked: HeadName | CustomHead): Head {
+  if (typeof asked === "string") return HEADS[asked];
+  const { width, height, roundness } = asked;
+  const spec: Spec = SPECS[asked.from];
+  if (width === 1 && height === 1 && roundness === 0.5) return HEADS[asked.from];
+  // The eyes keep their shape. They grow by the same amount both ways.
+  const size = Math.sqrt(width * height);
+  return head({
+    ...spec,
+    half: spec.half * height,
+    wide: spec.wide * width,
+    low: rounded(spec.low, roundness),
+    high: rounded(spec.high, roundness),
+    eyes: { ...spec.eyes, w: spec.eyes.w * size, h: spec.eyes.h * size },
+  });
+}

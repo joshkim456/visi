@@ -5,20 +5,22 @@
 // kept beside the state. They last one move or change many times a second. No React, no DOM.
 import { ACCENT_NAMES, canAccent, type AccentAsk, type AccentName } from "./accents.ts";
 import { ACTIVITY_NAMES, type Activity } from "./activities.ts";
-import { feelingsWith, type Colours } from "./colours.ts";
+import { feelingsWith, shown, type Colours } from "./colours.ts";
 import { SPIKINESS, WORK_WAIT } from "./data.ts";
 import { EASED, type Feeling, type FeelingName } from "./feelings.ts";
 import { PAD_POINTS, padFor } from "./pad.ts";
 import { BODIES, type BodyName } from "./parts/bodies.ts";
-import { FIGURES, allowed, type Character, type FigureName, type Pair } from "./parts/figure.ts";
-import { HEADS, type HeadName } from "./parts/heads.ts";
+import { customHead, type HeadOptions } from "./parts/custom.ts";
+import { FIGURES, allowed, type Build, type Character, type FigureName } from "./parts/figure.ts";
+import { HEADS, type CustomHead, type HeadName } from "./parts/heads.ts";
 import type { Pad } from "./types.ts";
 
 export type Form = "figure" | "ball";
 
 /** Everything about a visi, as JSON. It can cross a websocket or sit in a database. */
 export type VisiState = {
-  head: HeadName;
+  /** A head's name, or a custom head with each of its numbers. */
+  head: HeadName | CustomHead;
   body: BodyName;
   /** The feeling it rests in and returns to after a held feeling. */
   restingMood: Pad;
@@ -40,7 +42,7 @@ export type Preset = {
   /** How tall the spikes stand, 0 to 1. */
   spikiness?: number;
   figure?: FigureName;
-  head?: HeadName;
+  head?: HeadName | HeadOptions;
   body?: BodyName;
 };
 
@@ -101,7 +103,7 @@ export type VisiStore<Name extends string = never> = {
   /** Switches between the figure and the ball by hand. */
   form: (form: Form) => void;
   /** Changes the character: a figure, a head, a body, or a figure with one part replaced. Parts left out stay. The feeling stays. Throws when the pair is not allowed. */
-  character: (character: { figure?: FigureName; head?: HeadName; body?: BodyName }) => void;
+  character: (character: { figure?: FigureName; head?: HeadName | HeadOptions; body?: BodyName }) => void;
   /** Changes how tall the spikes stand, 0 to 1. */
   setSpikiness: (spikiness: number) => void;
   /** Makes a set of changes as one change: a preset's name, an object of the same shape, or a whole state read from `state`. Throws for an unknown name or a wrong part. */
@@ -149,21 +151,21 @@ export const madeOf = (visi: object): Made | undefined => MADE.get(visi);
 const unit = (value: number) => Math.min(1, Math.max(0, value));
 
 /** The head and body a character asks for. A part left out comes from the figure, then from `now`. Throws when a part is missing, a name is unknown or the pair is not allowed. */
-function pairFor(asked: { figure?: FigureName; head?: HeadName; body?: BodyName }, now?: Pair): Pair {
+function pairFor(asked: { figure?: FigureName; head?: HeadName | HeadOptions; body?: BodyName }, now?: Build): Build {
   if (asked.figure !== undefined && !(asked.figure in FIGURES)) throw new Error(`visi: no figure named "${asked.figure}"`);
   const named = asked.figure === undefined ? undefined : FIGURES[asked.figure];
   const head = asked.head ?? named?.head ?? now?.head;
   const body = asked.body ?? named?.body ?? now?.body;
   if (head === undefined || body === undefined) throw new Error("visi: createVisi needs a figure, or a head and a body");
-  if (!(head in HEADS)) throw new Error(`visi: no head named "${head}"`);
   if (!(body in BODIES)) throw new Error(`visi: no body named "${body}"`);
+  if (typeof head === "object") return { head: customHead(head, (problem) => new Error(`visi: ${problem}`)), body };
+  if (!(head in HEADS)) throw new Error(`visi: no head named "${head}"`);
   if (!allowed(head, body)) throw new Error(`visi: ${clash(head, body)}`);
   return { head, body };
 }
 
 const clash = (head: string, body: string) => `the ${head} head cannot sit on the ${body} body: its neck is too wide to end inside that head`;
 const own = (table: object, name: unknown): boolean => typeof name === "string" && Object.prototype.hasOwnProperty.call(table, name);
-const shown = (value: unknown) => (typeof value === "string" ? `"${value}"` : String(value));
 
 /** What `load` takes as an object: a preset's parts, and the parts only a whole state has. */
 type Loadable = Omit<Preset, "feeling"> & { feeling?: FeelingName | Pad | (Pad & { until: number | null }) | null; restingMood?: FeelingName | Pad; form?: Form };
@@ -196,11 +198,12 @@ function check(asked: unknown, where: string): asserts asked is Loadable {
   if (spikiness !== undefined && !(typeof spikiness === "number" && Number.isFinite(spikiness))) throw wrong(`spikiness is ${shown(spikiness)}. It must be a number`);
   if (form !== undefined && form !== "figure" && form !== "ball") throw wrong(`no form named ${shown(form)}`);
   if (figure !== undefined && !own(FIGURES, figure)) throw wrong(`no figure named ${shown(figure)}`);
-  if (head !== undefined && !own(HEADS, head)) throw wrong(`no head named ${shown(head)}`);
+  if (head !== null && typeof head === "object") customHead(head, wrong);
+  else if (head !== undefined && !own(HEADS, head)) throw wrong(`no head named ${shown(head)}`);
   if (body !== undefined && !own(BODIES, body)) throw wrong(`no body named ${shown(body)}`);
   const named = figure === undefined ? undefined : FIGURES[figure as FigureName];
-  const pair = { head: (head ?? named?.head) as HeadName | undefined, body: (body ?? named?.body) as BodyName | undefined };
-  if (pair.head !== undefined && pair.body !== undefined && !allowed(pair.head, pair.body)) throw wrong(clash(pair.head, pair.body));
+  const pair = { head: (head ?? named?.head) as HeadName | HeadOptions | undefined, body: (body ?? named?.body) as BodyName | undefined };
+  if (typeof pair.head === "string" && pair.body !== undefined && !allowed(pair.head, pair.body)) throw wrong(clash(pair.head, pair.body));
 }
 
 /** The resting mood as a point. Neutral when it is left out. */

@@ -10,8 +10,8 @@ import { faceFrame } from "./framing.ts";
 import { createProgram } from "./gl.ts";
 import { melting, newMelt } from "./melt.ts";
 import { feelingAt, feelingsFor } from "./pad.ts";
-import { HEAD_LIFT, eyeRoom, figureFor, mixFigures, tableFor, type Figure } from "./parts/figure.ts";
-import { HEADS, SAMPLES } from "./parts/heads.ts";
+import { eyeHeadroom, eyeRoom, figureFor, mixFigures, tableFor, type Build, type Figure } from "./parts/figure.ts";
+import { HEADS, SAMPLES, designOf } from "./parts/heads.ts";
 import { blinkNow, blinking, newBlinker, newMind, seenFrom, think, towards, unitPx } from "./attention.ts";
 import { PATCH_COUNT, RAMP_STOPS } from "./shader/colour-glsl.ts";
 import { BLOBS, newSprouts, sprouting, sproutsOut } from "./sprouts.ts";
@@ -38,6 +38,8 @@ export type Mounted = {
 };
 
 const samePoint = (a: Pad, b: Pad) => a.pleasure === b.pleasure && a.arousal === b.arousal && a.dominance === b.dominance;
+/** A state read back from JSON holds a new object for the same custom head. */
+const sameHead = (a: Build["head"], b: Build["head"]) => a === b || (typeof a === "object" && typeof b === "object" && a.from === b.from && a.width === b.width && a.height === b.height && a.roundness === b.roundness);
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
@@ -117,8 +119,8 @@ export function mount(canvas: HTMLCanvasElement, visi: { readonly state: VisiSta
   made?.live.asked.add(onAsked);
 
   // The figure. A change of head or body eases from the figure as drawn to the new one.
-  let pair = { head: visi.state.head, body: visi.state.body };
-  let feelings = feelingsFor(shown, HEADS[pair.head].feelings);
+  let pair: Build = { head: visi.state.head, body: visi.state.body };
+  let feelings = feelingsFor(shown, HEADS[designOf(pair.head)].feelings);
   let figure: Figure = figureFor(pair);
   let from = figure;
   let to = figure;
@@ -206,12 +208,12 @@ export function mount(canvas: HTMLCanvasElement, visi: { readonly state: VisiSta
     }
 
     // The head and body. A new pair starts from whatever is drawn at this moment.
-    if (state.head !== pair.head || state.body !== pair.body) {
+    if (!sameHead(state.head, pair.head) || state.body !== pair.body) {
       pair = { head: state.head, body: state.body };
       from = figure;
       to = figureFor(pair);
       morph = 0;
-      feelings = feelingsFor(shown, HEADS[pair.head].feelings);
+      feelings = feelingsFor(shown, HEADS[designOf(pair.head)].feelings);
       feelingAt(point, wanted, feelings);
     }
     if (morph < 1) {
@@ -223,7 +225,7 @@ export function mount(canvas: HTMLCanvasElement, visi: { readonly state: VisiSta
 
     const temperament = CAT;
     const ref = target && "current" in target;
-    const lift = face ? 0 : HEAD_LIFT;
+    const lift = face ? 0 : figure.lift;
     const look = ref ? elementTarget(target.current, canvas, size, lift) : target;
     if (still || (look && !ref)) {
       mind = newMind();
@@ -314,7 +316,9 @@ export function mount(canvas: HTMLCanvasElement, visi: { readonly state: VisiSta
     const widest = drawn.eyeSize * drawn.eyeWide * (1 + Math.max(drawn.uneven, 0));
     program.set("uEye", eyes.x, eyes.y, eyes.halfWide, eyes.halfTall);
     program.set("uPill", eyes.pill);
-    program.set("uEyeSize", drawn.eyeSize * Math.min(1, eyeRoom(figure, Math.abs(gazeX)) / Math.max(widest, 1e-3)));
+    const tallest = drawn.eyeSize * drawn.eyeTall * (1 + Math.max(drawn.uneven, 0));
+    const room = Math.min(eyeRoom(figure, Math.abs(gazeX)) / Math.max(widest, 1e-3), eyeHeadroom(figure, Math.abs(gazeY)) / Math.max(tallest, 1e-3));
+    program.set("uEyeSize", drawn.eyeSize * Math.min(1, room));
     // A head says how far its eyes' outer corners are lowered. A feeling says how far it raises them, and the shader takes the angle raised.
     program.set("uEyeForm", drawn.eyeWide, drawn.eyeTall, ((eyes.swing * drawn.eyeTilt - eyes.tilt) * Math.PI) / 180, drawn.uneven);
     program.set("uLids", drawn.lidTop, drawn.lidTopLean, drawn.lidBottom, drawn.lidBottomLean);
@@ -370,7 +374,7 @@ export function mount(canvas: HTMLCanvasElement, visi: { readonly state: VisiSta
     const framing = face ? faceFrame(size, figure, { amount: melt.amount, radius, feel, spikiness }) : null;
     program.set("uFace", face ? 1 : 0);
     program.set("uUnit", (framing?.unit ?? unitPx(size)) * dpr);
-    program.set("uLift", framing?.lift ?? HEAD_LIFT);
+    program.set("uLift", framing?.lift ?? figure.lift);
     program.setList("uBlob", 4, blobEnds);
     program.setList("uBlobFat", 2, blobFat);
     // Strokes that are running go soft and run together.

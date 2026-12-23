@@ -22,7 +22,7 @@ const HEAD_SHARE = 0.5;
 const PARTS = ["turn", "tint", "feelings"];
 const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
 
-const shown = (value: unknown) => (typeof value === "string" ? `"${value}"` : String(value));
+export const shown = (value: unknown) => (typeof value === "string" ? `"${value}"` : String(value));
 
 /** A hex string as a colour. `where` names it in the error. */
 function rgbFrom(hex: unknown, where: string): Rgb {

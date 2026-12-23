@@ -1,8 +1,9 @@
 // A figure: one head on one body, as the numbers the shader and the render
 // loop read. Also which heads may sit on which bodies, and the pairs that have
 // names. No React, no DOM.
-import { BODIES, BODY_NAMES, type Body, type BodyName } from "./bodies.ts";
-import { HEADS, HEAD_NAMES, SAMPLES, type Eyes, type Head, type HeadName } from "./heads.ts";
+import type { HeadOptions } from "./custom.ts";
+import { BODIES, BODY_NAMES, withNeck, type Body, type BodyName } from "./bodies.ts";
+import { HEADS, HEAD_NAMES, SAMPLES, designOf, headFor, type CustomHead, type Eyes, type Head, type HeadName } from "./heads.ts";
 
 /** How far above the chin a body's top sits on a pair with no name, in units. A named figure has its own (`sink` in FIGURES). */
 export const TUCK = 0.03;
@@ -83,7 +84,7 @@ export function figureName(pair: Pair): FigureName | null {
 }
 
 /** A character as it is asked for: a figure, a head and a body, or a figure with one part replaced. */
-export type Character = { figure: FigureName; head?: HeadName; body?: BodyName } | { figure?: undefined; head: HeadName; body: BodyName };
+export type Character = { figure: FigureName; head?: HeadName | HeadOptions; body?: BodyName } | { figure?: undefined; head: HeadName | HeadOptions; body: BodyName };
 
 /** A pair picked at random that is not `now`. `random` returns 0 to 1. */
 export function randomPair(now: Pair | null, random: () => number = Math.random): Pair {
@@ -111,6 +112,10 @@ export type Figure = {
   body: Float32Array;
   /** How far the head turns to either side, in degrees. A head with wide-set eyes turns less: a full turn would carry its far eye over the edge. */
   turn: number;
+  /** How far above the window's middle the head's middle sits, in units. A tall custom head sits lower. */
+  lift: number;
+  /** The furthest the eyes may reach from the head's middle, as a share of its half height. A designed head's eyes are never held by it. */
+  eyeHigh: number;
   /**
    * How far towards the head's middle a sprout's root is drawn in at each of PLACES + 1 places round the head, from the crown
    * to the chin. 1 is not at all. A pointed crown is narrower than the oval the roots sit on. sprouts.ts reads it.
@@ -161,10 +166,44 @@ export function pullAt(figure: Pick<Figure, "pulls">, place: number): number {
   return read(figure.pulls, Math.abs(place - 2 * Math.PI * Math.round(place / (2 * Math.PI))) / Math.PI);
 }
 
-export function figureFor(pair: Pair): Figure {
-  const head: Head = HEADS[pair.head];
+/** What a figure is built from: a designed head or a custom one, and a body. */
+export type Build = { head: HeadName | CustomHead; body: BodyName };
+
+/** The furthest out an eye may sit, as the sine of its angle round the head. The head still turns 20 degrees with its eyes there. */
+const EYE_OUT = 0.68;
+/** The tallest an eye at rest may reach from the head's middle, as a share of the half height. */
+const EYE_HIGH = 0.7;
+/** The tallest a feeling may make the eyes of a custom head, as `eyeHigh` counts it. */
+const EYE_HIGHEST = 0.85;
+/** The clear skin outside an eye, as a share of the face's half-width there. */
+const EYE_EDGE = 0.08;
+/** The least an eye's middle may be from the middle line, in half-widths of the eye. A feeling has room to grow it. */
+const EYE_APART = 1.25;
+
+/** Shrinks the eyes and moves them in or out until they are on the face and apart. The designed heads' own eyes are inside every limit. */
+export function fittedEyes(figure: Pick<Figure, "head" | "half">, eyes: Eyes): Eyes {
+  const tall = Math.min(1, (EYE_HIGH * figure.half - Math.abs(eyes.y)) / eyes.halfTall);
+  let face = Infinity;
+  for (const at of [-1, 0, 1]) face = Math.min(face, headWidthAt(figure, eyes.y + at * tall * eyes.halfTall));
+  const edge = (1 - EYE_EDGE) * face;
+  // An eye this wide fits between the middle line and the edge.
+  const size = Math.min(tall, edge / ((1 + EYE_APART) * eyes.halfWide));
+  const halfWide = eyes.halfWide * size;
+  const most = Math.min(edge - halfWide, EYE_OUT * headWidthAt(figure, eyes.y));
+  return { ...eyes, x: Math.min(most, Math.max(EYE_APART * halfWide, eyes.x)), halfWide, halfTall: eyes.halfTall * size };
+}
+
+/** How high above the window's middle the top of a head reaches when startled, sprouts and all, in units. Measured on the designed heads and on large custom ones. */
+const crownReach = (head: Head) => HEAD_LIFT + 1.24 * head.half + 0.71 * Math.sqrt(head.wide * head.half) + 0.067;
+/** The highest that may be, in units. The Capsule head reaches just under it. */
+const CROWN_MOST = 0.56;
+
+export function figureFor(pair: Build): Figure {
+  const head: Head = headFor(pair.head);
   const body: Body = BODIES[pair.body];
-  const named = figureName(pair);
+  const named = figureName({ head: designOf(pair.head), body: pair.body });
+  // A small custom head leaves less room for the neck. The neck is narrowed until it ends inside the head.
+  const neck = Math.min(body.neck, roomOf(head));
   // The body's top stays below the point the head turns about, where the neck ends.
   const top = Math.min(-head.half + (named ? FIGURES[named].sink : TUCK), head.pivot);
   const widths = Float32Array.from(head.widths);
@@ -174,19 +213,21 @@ export function figureFor(pair: Pair): Figure {
     pivot: head.pivot,
     depth: head.depth,
     drift: head.drift,
-    eyes: { ...head.eyes },
+    eyes: fittedEyes({ head: widths, half: head.half }, head.eyes),
     top,
     base: top + body.base - body.top,
-    neck: body.neck,
+    neck,
     widest: body.widest,
     head: widths,
     full: Float32Array.from(head.full),
-    body: Float32Array.from(body.widths),
+    body: Float32Array.from(neck < body.neck ? withNeck(body.widths, neck) : body.widths),
     turn: TURN_RANGE,
+    lift: HEAD_LIFT - Math.max(0, crownReach(head) - CROWN_MOST),
+    eyeHigh: head === HEADS[designOf(pair.head)] ? 2 : EYE_HIGHEST,
     pulls: pullsFor(widths, head.half, head.wide),
   };
   // Where the eye sits round the head's front, as an angle from straight ahead.
-  const round = (Math.asin(Math.min(1, head.eyes.x / headWidthAt(figure, head.eyes.y))) * 180) / Math.PI;
+  const round = (Math.asin(Math.min(1, figure.eyes.x / headWidthAt(figure, figure.eyes.y))) * 180) / Math.PI;
   figure.turn = Math.min(TURN_RANGE, FAR_EYE - round);
   return figure;
 }
@@ -211,12 +252,14 @@ export function mixFigures(a: Figure, b: Figure, t: number): Figure {
     full: row(a.full, b.full),
     body: row(a.body, b.body),
     turn: mix(a.turn, b.turn, t),
+    lift: mix(a.lift, b.lift, t),
+    eyeHigh: mix(a.eyeHigh, b.eyeHigh, t),
     pulls: row(a.pulls, b.pulls),
   };
 }
 
 /** The head's half-width at a height, in units from its middle. */
-export function headWidthAt(figure: Figure, y: number): number {
+export function headWidthAt(figure: Pick<Figure, "head" | "half">, y: number): number {
   const at = Math.min(1, Math.max(0, (y + figure.half) / (2 * figure.half))) * (SAMPLES - 1);
   const low = Math.min(SAMPLES - 2, Math.floor(at));
   return mix(figure.head[low], figure.head[low + 1], at - low);
@@ -247,6 +290,11 @@ export function eyeRoom(figure: Figure, gaze: number): number {
   const outward = (face - 0.008 - x - gaze) / halfWide;
   const inward = (x - 0.004) / halfWide;
   return Math.max(0.3, Math.min(outward, inward));
+}
+
+/** The tallest the eyes may be drawn, as a share of their resting height, with the eyes slid `gaze` units up or down. */
+export function eyeHeadroom(figure: Figure, gaze: number): number {
+  return Math.max(0.3, (figure.eyeHigh * figure.half - Math.abs(figure.eyes.y) - gaze) / figure.eyes.halfTall);
 }
 
 /** What the shader reads: one texture of three rows, and what a stored 1 stands for in the head rows and in the body row. */
