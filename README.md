@@ -120,7 +120,7 @@ createVisi({ figure: 'visitor', expressiveness: 0.6 })
 
 Colours, spikes, accents and the speaking rhythm stay the same at every value. What `startled`, `angry` and `deflated` grow out of the head shrinks with `expressiveness`.
 
-To change it later, call `visi.load({ expressiveness: 0.3 })`.
+To change it later, call `visi.setExpressiveness(0.3)`. A preset can set it too.
 
 ## Gaze
 
@@ -494,6 +494,7 @@ The package exports ten values and sixteen types.
 | `visi.form(form)` | Switches the form to `'figure'` or `'ball'` manually |
 | `visi.character({ figure, head, body, eyes })` | Changes the character. Any part you leave out stays the same. The feeling stays the same too. Throws for an unknown name or an invalid part. |
 | `visi.setSpikiness(spikiness)` | Changes how tall the spikes stand, from 0 to 1 |
+| `visi.setExpressiveness(expressiveness)` | Changes how strongly feelings and activities move the face, head and shoulders, from 0 to 1 |
 | `visi.load(preset)` | Applies a set of changes in one update. `preset` is a preset's name, a preset object, or a whole state object read from `visi.state`. Throws for an unknown name or an invalid field. |
 
 Calling an activity method when that activity is already set does nothing.

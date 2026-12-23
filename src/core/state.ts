@@ -120,6 +120,8 @@ export type VisiStore<Name extends string = never> = {
   character: (character: { figure?: FigureName; head?: HeadName | HeadOptions; body?: BodyName; eyes?: EyeOptions }) => void;
   /** Changes how tall the spikes stand, 0 to 1. */
   setSpikiness: (spikiness: number) => void;
+  /** Changes how strongly feelings and activities move the face, head and shoulders, 0 to 1. */
+  setExpressiveness: (expressiveness: number) => void;
   /** Makes a set of changes as one change: a preset's name, an object of the same shape, or a whole state read from `state`. Throws for an unknown name or a wrong part. */
   load: (preset: Name | Preset | VisiState) => void;
 };
@@ -376,6 +378,10 @@ export function createVisi<Name extends string = never>(options: VisiOptions<Nam
     },
     setSpikiness(spikiness) {
       change({ spikiness: unit(spikiness) });
+    },
+    setExpressiveness(expressiveness) {
+      if (!(typeof expressiveness === "number" && Number.isFinite(expressiveness))) throw new Error(`visi: setExpressiveness() was given ${shown(expressiveness)}. It takes a number from 0 to 1`);
+      change({ expressiveness: unit(expressiveness) });
     },
     load(preset) {
       let asked: Loadable;

@@ -290,10 +290,19 @@ const still = (options, feeling, activity = "idle", view = {}) => {
   for (let i = 0; i < 20; i++) tipped = Math.max(tipped, nod - view.draw().uTurn[1]);
   check("at 0 an accent keeps its size", tipped > 0.03, fixed(tipped));
 
+  const set = createVisi({ figure: "flame" });
+  let heard = 0;
+  set.subscribe(() => heard++);
+  set.setExpressiveness(0.3);
+  check("setExpressiveness changes it and tells the listeners", set.state.expressiveness === 0.3 && heard === 1);
+  set.setExpressiveness(4);
+  check("setExpressiveness brings a number past either end back to it", set.state.expressiveness === 1);
+  check("setExpressiveness throws for anything but a number", [undefined, NaN, "low"].every((value) => (thrown(() => set.setExpressiveness(value)) ?? "").includes("setExpressiveness() was given")) && set.state.expressiveness === 1);
+
   const eased = createVisi({ figure: "flame", restingMood: "angry" });
   const loop = shown(eased);
   const full = loop.draw(5).uLids[0];
-  eased.load({ expressiveness: 0 });
+  eased.setExpressiveness(0);
   const first = loop.draw().uLids[0];
   const last = loop.draw(180).uLids[0];
   check("a change of expressiveness is eased in", first - full < 0.2 * (last - full) && last === 1.5, `${fixed(full, 2)}, ${fixed(first, 2)} a frame later, ${fixed(last, 2)} in the end`);
